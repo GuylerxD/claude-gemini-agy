@@ -1,0 +1,111 @@
+---
+name: gemini-agy
+description: Playbook for working with Gemini through the agy CLI (Google Antigravity) as Claude's teammate. Use before the first agy call in a session, and whenever choosing a Gemini model, writing a brief for Gemini, running a critique/build/fix-up round, or measuring Gemini quota. Covers the model guide (Hydrogen, Neon, Carbon, Claude-via-agy), the proven workflow, the agy_run.py helper and agy gotchas.
+---
+
+# Working with Gemini through agy: playbook
+
+Proven on a real project (a personal game-backlog picker web app, FastAPI + SQLite; 20 commits, about 35 Gemini rounds, December 2026); see the GitHub repository's `docs/experiment-report.md`.
+
+Whether Gemini is used by default is set in the user's `CLAUDE.md` (see `templates/CLAUDE-snippet.md`); when it is, use it on every project unless the user says otherwise.
+
+## 1. Roles
+- **Claude leads.** It owns:
+  - design and the core logic: data models, sync/diff, concurrency, anything subtle;
+  - choosing which review points to accept;
+  - verification;
+  - anything touching real hosts (deploys, SSH, the user's machines).
+- **Gemini critiques, builds and judges evidence.** It handles:
+  - design critique before any code;
+  - UI, templates, CSS/JS and routes;
+  - scripts, READMEs and most tests;
+  - mechanical refactors;
+  - reading big codebases or document piles and summarizing them;
+  - judging dry-run or evidence files.
+- **Gemini fixes its own work** in the same conversation (`--conversation <id>`). Claude does not patch Gemini's code.
+
+## 2. Model guide
+
+| Model ID | Use for | Strengths | Weaknesses | Cost (Gemini pool) |
+|---|---|---|---|---|
+| `gemini-4-hydrogen-medium` | **Default builder**; fix-ups; judging evidence files | Fast (1-3 min per build, 13-70 s per fix-up). From a precise design note it built green first time with no self-caused fix-ups, 6 steps in a row. Follows briefs exactly and reports its deviations. | Writes fewer, broader tests than Claude Sonnet. Needs a precise brief; it won't question a vague one much. | ~1-1.5% of the 5-hour pool per build |
+| `gemini-4-hydrogen-high` | **Default reviewer**: design critique before code, routine code review | Cheap and sharp. In the last 3 critiques every point was real, with 0 false alarms. Catches API and framework gotchas, test breakage and edge cases, and even computes real numbers (score ranges). | Missed all the subtle concurrency and time-ordering bugs that Carbon found. Trusts a stale design note (its one false alarm). | ~0.8-1.6% of 5h per critique |
+| `gemini-4-hydrogen-low` | Trivia: smoke tests, permission probes, quick lookups | Seconds, nearly free | Shallow | ~0.05% of 5h |
+| `gemini-4-neon-high` | Critique when the design is **fuzzy or judgment-heavy** (product logic, scoring, UX rules) | Strong judgment. It found a tie bug and a cross-device state bug in the picker design. | Missed 3 deploy issues that Carbon found. On well-specified designs, Hydrogen High did about as well for less. | ~1.2% of 5h per critique; ~2x Hydrogen per token |
+| `gemini-4-neon-medium` | Builder when the **brief is vague**: run it questions-first | Its questions round found real bugs in Claude's own core | ~2x Hydrogen per token; small UI fix-ups needed | ~3% of 5h for a ~1,000-line build |
+| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. | **~7-22% of the 5-hour pool (up to ~22% for a whole-app audit)**, ~12x Hydrogen High. 3 Carbon rounds were more than half the project's Gemini use. |
+| Claude Sonnet/Opus via agy (`agy models` lists them) | Occasional extra test-writing or a second reviewer from a different model family | Equal code quality, much more thorough tests (62 vs 21) | ~30x Gemini's quota per token, from a small separate pool | ~4.5% of its weekly pool per small job |
+| `gemini-pro-orchestrator*` | Not used | — | Claude already plans and splits the work | — |
+
+The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`). Choose models yourself; no need to ask the user. All Gemini models share one weekly and one 5-hour pool, charged by token cost. Watch the 5-hour pool: one Carbon round can take up to ~22% of it.
+
+## 3. The workflow that worked best
+
+This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per feature:
+1. **Claude writes a short design note** to a file (`notes/<step>-design.md`): goal, data, rules, edge cases and files. Calibrate any rule tables on real data first; a reviewer can't see data problems.
+2. **Critique:** Hydrogen High, `--mode plan`. Escalate to Neon High if the design is fuzzy, and add Carbon High if this step holds the riskiest logic of the project.
+   - Ask Gemini for numbered points, each marked "must fix" or "suggestion".
+   - Claude accepts or rejects each one, and tells the user where Gemini changed its mind and where it disagreed.
+   - Update the design note before building, so a stale note doesn't cause false alarms.
+3. **Build:** Hydrogen Medium, `--mode accept-edits --pytest`, on a clean git tree.
+   - The brief points at the design note and lists every file to read and touch.
+   - It says what the tests must cover, and asks Gemini to report its deviations.
+   - If the brief is vague, run a questions-first turn in `--mode plan`, answer it, then build in the same conversation.
+4. **Claude reviews by measuring, not by reading every line:**
+   - run the tests plus hidden acceptance tests Claude wrote itself (keep them outside `tests/` so the builder can't see or edit them);
+   - do dry runs on a copy of real data;
+   - take browser measurements (for example, a script in the browser that checks horizontal overflow, tap-target sizes and font sizes) at phone and target sizes;
+   - read only the risky parts of the diff (core logic, and markup that JS depends on).
+5. **Fix-ups:** send the measured problems back into the same conversation and let Gemini fix them, then re-check.
+6. **Commit.** Write the round table (model, time, tokens, quota) and a per-model verdict into the project notes.
+7. **Start a fresh Claude session for each step.** Context length dominated Claude's cost: a step cost 3-4% of the 5-hour window fresh and 13-21% at about 200k context. Keep the design notes in files so a new session needs no history.
+
+**End of a project (or before a big release): run a whole-app audit.** Per-step reviews only see one step's code, and they miss cross-module and long-run problems: retries that never happen, deploy edge cases, data drift.
+- Brief: list every source file, and ask for up to 15 real defects, each with a concrete scenario, plus an architecture summary. The template is `final-audit.md` in this skill's folder (`~/.claude/skills/gemini-agy/final-audit.md`).
+- In the experiment, after a whole project of per-step reviews:
+  - Hydrogen High found 8 real issues (4 min, 1.5% of the 5-hour pool).
+  - Carbon High found 15 real issues, 0 false alarms, 10 of them new (14 min, **22% of the 5-hour pool**, 6% weekly) — 18 distinct real issues between them.
+- So use Hydrogen High mid-project, and Carbon High once at the end, when the 5-hour pool has room.
+- Claude verifies every finding against the code and real data before reporting.
+- The architecture summary is also a cheap way to brief a fresh session on an unfamiliar codebase, instead of Claude reading it all.
+
+Evidence beats debate. For scripts that touch real hosts, build a stub harness, so Gemini can judge readable evidence files instead of Claude reading scripts. Stubs only know what you put in them, though. Real-host facts still need checking on the real host (in the experiment: `sudo -n -l` exiting 0 even when a password is needed, and a hostname clash).
+
+## 4. Running agy: use the helper
+
+`python ~/.claude/agy/agy_run.py <label> --model <id> --mode plan|accept-edits --prompt <file> [--conversation <id>] [--pytest] [--log-dir notes/agy]`
+
+Run it from the project folder. It:
+- adds the `[<project> · <label>]` label line, which is what the hub sidebar shows;
+- adds the "shell commands are denied" footer;
+- with `--pytest`, uses a regex permission rule to limit which command runs to `.venv/(Scripts|bin)/python -m pytest <plain args>`. Because pytest executes project code (tests, `conftest.py`), this is not a sandbox; use it only on projects you trust, with a clean git tree;
+- reads the Gemini quota before and after (2 decimals);
+- appends the transcript to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`, and prints the conversation id and the reply.
+
+Other details:
+- Its exit code is non-zero when the run didn't succeed.
+- Put prompts in `notes/agy/prompts/`. Ask the user whether `notes/agy/` should be gitignored.
+- Long runs: Bash with a timeout of up to 10 min, or `run_in_background`. Carbon High takes 5-14 min.
+- Never run two Gemini rounds at the same time: their quota readings mix.
+- Tell the user each round's label, model and conversation id. Users can watch in `agy --hub` (http://localhost:4400), which shows headless conversations as chats.
+
+## 5. agy gotchas (agy 1.5.32)
+- **Print mode denies every shell command,** and a denied command silently ends the agent's turn (empty reply, listed in `denied_actions`). The helper's footer prevents most of this. Always list the files the agent needs, since it can't `ls`.
+- `--mode plan` writes nothing in the workspace; `--mode accept-edits` writes files.
+- Never pass `--dangerously-skip-permissions`. Always pass `--print-timeout`.
+- **Windows:** a plain `command(...)` allow rule must match the whole command line exactly, so use `command(regex:...)` (the helper does this).
+- **Windows:** PowerShell 5.1 mangles long `-p "..."` prompts, so feed prompts on stdin (the helper does this).
+- `agy usage --json` gives `remaining_fraction` with decimals; the text view rounds to whole percents.
+- For a continued conversation, reported token usage looks cumulative, so diff the totals between rounds.
+- If the Gemini 5-hour or weekly quota is below ~10%, or a run fails with 429 or a quota error, stop delegating and tell the user.
+
+## 6. What to tell the user
+For every step:
+- who did what: each model plus Claude;
+- each round's model, time and quota cost;
+- bugs found or caused;
+- fix-ups needed;
+- Claude's own usage (for example `/usage`, or a usage tool if you have one) for the step;
+- an honest take.
+
+Lead with outcomes, not process.
