@@ -99,6 +99,18 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
   check), commit WIP, note what is done / left in the handoff, resume in a fresh session after the reset.
 - The architecture summary is also a cheap way to brief a fresh session on an unfamiliar codebase, instead of Claude reading it all.
 
+**Lessons from a day of GPT builds that carry over (2026-12-17; see the codex-gpt skill and field notes):**
+- Cost followed tokens *in*, not out, and each round re-sends its whole conversation. If agy's `cache_read_tokens`
+  count against the pool too (not measured yet), keep one conversation per feature: spec in files, continue a
+  conversation only for that feature's fix-ups.
+- Two builders at once worked when each had its own git worktree and branch and both followed one shared spec file
+  (names, sizes, interfaces). Claude merges, then tests in the checkout the user actually runs.
+- Ask the builder for one combined contact sheet / preview, and check that plus the tests: far cheaper for Claude
+  than many screenshots.
+- agy print mode can't run commands, so it can't render or run its work and look at the result. For
+  build-and-self-check loops (3D models, visual output), use GPT, or have Claude run the tool and give Gemini the
+  evidence files.
+
 Evidence beats debate. For scripts that touch real hosts, build a stub harness, so Gemini can judge readable evidence files instead of Claude reading scripts. Stubs only know what you put in them, though. Real-host facts still need checking on the real host (in the experiment: `sudo -n -l` exiting 0 even when a password is needed, and a hostname clash).
 
 ## 4. Running agy: use the helper

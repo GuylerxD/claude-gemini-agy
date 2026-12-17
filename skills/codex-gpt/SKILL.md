@@ -8,7 +8,8 @@ description: Playbook for working with OpenAI's GPT models (Astra, Sol, Terra, L
 The Codex counterpart of the `gemini-agy` skill: same idea, same helper shape, a different model family. Read the
 `gemini-agy` skill too if both are installed; its workflow (design note, critique, build, measure, fix-up, commit)
 applies here unchanged. Tested on Linux (SteamOS on a Steam Deck) with Codex CLI 0.178.0 and a ChatGPT Plus plan,
-December 2026. It's young: few rounds so far, so treat the cost numbers as first readings.
+December 2026: setup tests plus a full day of real work (a small 3D game built mostly by GPT, and a web-app
+review); see the repository's `docs/field-notes.md`.
 
 ## 1. Roles
 - **Claude leads**, as with Gemini: design, core logic, which review points to accept, verification, real hosts.
@@ -17,6 +18,9 @@ December 2026. It's young: few rounds so far, so treat the cost numbers as first
   - **UI and visual work**: page layout, CSS, usability passes, and anything judged from a screenshot
     (`--image`). People who use both report Astra is strongest here;
   - **checking Claude's or Gemini's work** ("audit each other's homework");
+  - **builds from a short, precise brief** (tested: 15 build rounds on a game, one fix-up needed). It works
+    well where the builder must run a tool and look at the result itself (Blender renders, test runs), which agy
+    print mode can't do;
   - quick builds when Gemini's pool is low.
 - **GPT fixes its own work** in the same conversation (`--conversation <id>`). Claude does not patch its code.
 - If only one of the two is installed, it takes all the teammate jobs.
@@ -39,8 +43,19 @@ Effort is a separate flag (`--effort low|medium|high|xhigh|max|ultra`), not part
 - `xhigh` and up: only for one risky change, and only with plenty of 5-hour window left.
 
 **Limits:** on ChatGPT Plus, Codex has a 5-hour window and a weekly window, shown as **% used** (agy shows % left).
-Five tiny rounds (4-13 s each) used about 1% of the 5-hour window. People who use both say Plus runs out much
-faster than Claude Pro under real work, so keep rounds small and focused, and give GPT only the files it needs.
+- **Input tokens are what drain it, cached or not:** about 6 points of the 5-hour window per million tokens in
+  (measured over 17 rounds: 14.5M in, 98% cached, 81k out, 6% → 93%). Output barely matters.
+- Review rounds that read a few files cost ~1 point. A build round in edit mode costs 2-20 points, depending on how
+  long its conversation already is.
+- A day of steady building (two agents) used the 5-hour window in about 2 hours, and 14-18% of the week.
+
+**Cost rules:**
+- **Start a fresh conversation for each feature**, with the spec and shared names in files the brief points to.
+  Continue a conversation only for that feature's fix-ups. Each tool call re-sends the whole conversation, so a
+  conversation kept going all day made its 7th build read 3.7M tokens (~20 points) against 0.6M for its first.
+- Give it only the files it needs, and ask for one combined preview or contact sheet, not many images.
+- Two agents at once (each in its own git worktree and branch, sharing one spec file) worked well, but they share
+  one plan: it's faster, not more capacity.
 
 ## 3. Running Codex: use the helper
 
@@ -63,8 +78,11 @@ Other details:
 - A file change Codex tried but couldn't make is listed separately ("file changes that failed").
 - On a timeout it stops Codex and everything Codex started.
 - Put prompts in `notes/codex/prompts/`. Ask the user whether `notes/` should be gitignored.
-- Never run two Codex rounds at the same time, and never a Codex and an agy round at once if you're reading
-  either's limits: readings get muddled.
+- Don't run two Codex rounds at the same time unless the user OKs it (then give each its own git worktree), and
+  never a Codex and an agy round at once if you're reading either's limits: readings get muddled. Other Claude
+  sessions may be running rounds too; the rule isn't enforced across sessions.
+- After merging an agent's branch, test in the checkout the user runs, not only in the agent's worktree (an engine
+  re-import that only the worktree had done once hid a broken level).
 - Tell the user each round's label, model, effort and conversation id.
 
 ## 4. Codex gotchas (Codex CLI 0.178.0, Linux)
@@ -81,7 +99,13 @@ Other details:
 - Codex's own token numbers for a continued conversation are cumulative; the helper subtracts the earlier rounds.
 - **Linux install needs two files**, both from the same release: `codex` and `codex-code-mode-host`, side by side
   in `~/.local/bin`. Without the second, every file read fails and the model just says it couldn't see the file.
-- Images: `--image <file>` attaches a screenshot; tested with a PNG in `plan` mode.
+- Images: `--image <file>` attaches a screenshot; tested with a PNG in `plan` mode, and with 14 screenshots in one
+  web-app review that found real layout and code bugs.
+- **Sandboxed apps (Flatpak) fail inside Codex's sandbox** ("Unable to allocate instance id" from Flatpak
+  Blender). Open only what they need, e.g. `--add-dir /run/user/1000/.flatpak --add-dir
+  ~/.var/app/org.blender.Blender`, and pass absolute paths (Flatpak has its own `/tmp`). Don't turn the sandbox off.
+- Harmless on resumed rounds: `failed to record rollout items: thread ... not found`, and "Untrusted project-local
+  configuration is disabled" (the helper skips project config on purpose).
 - Asked which model it is, the model says "GPT-6"; the helper logs the real ID from the session file.
 - If the 5-hour or weekly window is above ~90% used, or a run fails with 429 or a usage-limit error, stop
   delegating to GPT and tell the user.
