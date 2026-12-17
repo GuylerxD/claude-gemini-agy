@@ -12,6 +12,44 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Experiment suite, phase 3: build from a precise design note, 4 models
+
+**Tried:** the same build brief (implement a ~40-line design note: split a bill exactly in cents, with half-up
+rounding, largest-remainder spreading and seat-order tie-breaks, plus tests) with `--mode accept-edits --pytest`:
+Hydrogen Medium x3, Neon Medium, Hydrogen High and Hydrogen Low x1 each. Scored by 68 hidden acceptance tests run
+outside the workspace, with up to 2 fix-up rounds. Full table: `experiments/results/suite1/PHASE3-NOTES.md`.
+
+| Model | Runs | Time each | Out+thinking tokens | 5-hour pool per run | Hidden tests, first round | Fix-ups | Own test cases |
+|---|---|---|---|---|---|---|---|
+| hydrogen-low | 1 | 26 s | 6k | 0.24 | 68/68 | 0 | 26 |
+| hydrogen-medium | 3 | ~43 s | ~12k | ~0.34 | 68/68 every run | 0 | 26-30 |
+| hydrogen-high | 1 | 66 s | 24k | 0.54 | 68/68 | 0 | 33 |
+| neon-medium | 1 | 79 s | 16k | 0.81 | 68/68 | 0 | 41 |
+
+Gemini: 5-hour pool 79.67 -> 77.05, weekly 48.02 -> 47.36 for the phase (2.6 pt; the plan expected 10-15).
+
+**Learned:**
+- **From a precise design note, every model builds it right first time**, Hydrogen Low included, for a quarter of a
+  point each. No fix-up round was needed, so the fix-up loop went untested. Neon Medium wrote the most tests (41
+  cases vs ~26), which was the only visible difference besides cost.
+- All six flagged the same three gaps in the spec (duplicates in `shared_by`, NaN/bool percents, the total line's
+  format) and made the same sensible choice for each. All stayed inside the two files they were allowed to touch.
+- **Claude's reference implementation had a bug the builders didn't.** A free differential fuzz (each build vs the
+  reference, 20k random inputs) showed all six builds disagreeing with the reference in the same 33 cases. Exact
+  fractions proved the reference wrong: `Decimal` division at 28 digits made exact ties look unequal when the shares
+  had different integer parts. All six Gemini builds used exact integer `divmod`. The 68 hidden tests had no such tie.
+  After fixing the reference: 0 differences in 70k cases per build.
+
+**Teamwork:** Gemini built, Claude measured. The most useful thing Claude did this phase wasn't reading code but
+adding a second, independent check when the first one hit its ceiling, and treating "six builders agree against my
+reference" as evidence instead of noise. Hidden tests check the builder; differential fuzzing checks both sides.
+Next: a spec with real rule interactions, so builds can differ and the fix-up loop gets used.
+
+**Claude side (phase 3 session):** ~30 turns, context per turn grew from 25k to ~80k tokens, ~1.5M cache-read tokens,
+~16k output tokens. The matrix itself ran headless in 8 minutes; most of Claude's turns went to the fuzz check.
+
+---
+
 ## 2026-12-17 · Experiment suite, phase 2: seeded-bug review, 6 models head to head
 
 **Tried:** the same review prompt on a ~355-line package with 14 seeded bugs, 5 decoys and 7 known extra issues:

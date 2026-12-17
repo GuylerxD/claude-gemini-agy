@@ -37,6 +37,9 @@ largest-remainder spreading, tie-breaks, validation. Gemini builds it in `--mode
 implementation in `keys/splitbill_ref/`) run outside Gemini's workspace; failures, with paths stripped, go back
 as fix-ups in the same conversation, up to 2 times. The record also covers its own test count and whether it
 touched files outside the two it was allowed to change.
+If every build passes every hidden test (a ceiling), `scripts/fuzz_build.py <results>` compares each final build
+with the reference on random valid and invalid inputs (no Gemini cost). In suite 1 it caught a tie-break bug in the
+reference itself (fixed in `keys/splitbill_ref`).
 
 ### Phase 1 probes: `probes/probes.json`
 16 probes, each with a hypothesis and an automatic check (P11 runs 3 times): plan mode can't write; accept-edits

@@ -19,10 +19,12 @@ def _spread(amount, weights, people):
     total = sum(weights.values())
     if amount == 0 or total == 0:
         return {p: 0 for p in people}
-    exact = {p: Decimal(amount) * weights[p] / total for p in people}
-    base = {p: int(exact[p]) for p in people}
+    # Exact integer arithmetic. (v1 used Decimal division: at 28 significant digits a big share keeps fewer
+    # fraction digits than a small one, so exact ties like 341.333... vs 8.333... broke against people order.)
+    qr = {p: divmod(amount * weights[p], total) for p in people}
+    base = {p: qr[p][0] for p in people}
     missing = amount - sum(base.values())
-    order = sorted(range(len(people)), key=lambda i: (-(exact[people[i]] - base[people[i]]), i))
+    order = sorted(range(len(people)), key=lambda i: (-qr[people[i]][1], i))
     for i in order[:missing]:
         base[people[i]] += 1
     return base
