@@ -123,7 +123,7 @@ def main() -> None:
     if not a.no_footer:
         prompt += FOOTER.format(extra=" except the project's pytest (`.venv` python -m pytest ...)" if a.pytest else "")
 
-    args = [agy, "--model", a.model, "--mode", a.mode, "--output-format", "json", "--print-timeout", a.timeout]
+    args = [agy, "--model", a.model, "--mode", a.mode, "--output-format", "json", "--print-timeout", f"{timeout_secs}s"]
     if a.conversation:
         args += ["--conversation", a.conversation]
     for d in a.add_dir:

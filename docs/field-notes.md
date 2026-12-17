@@ -12,6 +12,45 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Whole-app audit of a big app (~41k lines), all models
+
+**Tried:** the first whole-app audit of a mature single-user Python desktop app (Tkinter windows, an offscreen 3D
+renderer, an LLM-driven background thread, JSON state files; ~41k lines). Too big for one round, so: a cheap probe,
+three Hydrogen High rounds by area, Neon High on the judgment-heavy behavior and rule logic, then one Carbon High
+cross-module pass that was told what rounds 1-4 had already found. All `--mode plan` (read-only). Claude checked every
+finding against the code, measured the big ones with hidden headless probes, and checked money claims against the
+app's real spend files.
+
+| Round | Model | Area | Time | Gemini tokens in / out | 5-hour pool left (before -> after) | Findings |
+|---|---|---|---|---|---|---|
+| probe | hydrogen-low | can it read the repo | 7 s | 20,791 / 659 | 98.88 -> 98.76 | 3 answers, all right |
+| A | hydrogen-high | backend (35 files, 8.5k lines) | 5.1 min | 318,878 / 66,927 | 98.76 -> 95.24 | 15: 9 confirmed, 6 plausible |
+| B | hydrogen-high | windows + world (41 files, 14k lines) | 7.6 min | 1,073,742 / 95,093 | 95.76 -> 85.76 | 11: 2 confirmed, 8 plausible, 1 duplicate |
+| C | hydrogen-high | rendering (51 files, 14k lines) | 6.8 min | 943,355 / 70,545 | 85.76 -> 76.79 | 6: 1 confirmed (measured), 5 plausible |
+| D | neon-high | behavior + rules (42 files, 10k lines) | 11.9 min | 852,595 / 83,534 | 76.79 -> 60.85 | 12: 6 confirmed (1 measured), 6 plausible / duplicate |
+| E | carbon-high | cross-module (40 files, 15k lines) | 16.1 min | 631,212 / 79,289 | 60.85 -> 11.43 | 15: ~3 confirmed + several new plausible, **1 rejected** |
+
+Weekly pool: 75.0 -> 53.4 for the whole audit. About 50 distinct findings, 21 confirmed, 1 false.
+
+**How the teamwork went:**
+- Hydrogen High: best value. Round A found 9 real bugs for 3.5% of the 5-hour pool. Rounds B / C pulled whole
+  files in to follow calls (~1M input tokens each), so they cost ~10% each and found less.
+- Neon High earned its price on judgment work. It found the most serious confirmed bug of the audit (a gate the app's
+  own rules depend on could be bypassed from plain text input: measured with a hidden probe) and two rule-integrity
+  gaps the code-focused rounds missed.
+- Carbon High found new cross-module issues the others missed (a key binding that closes the main window instead of
+  a menu, power-loss-unsafe state writes, events lost when waking from sleep offline). But its headline finding, "every
+  cheap call is priced 40x and counted as the expensive tier because the API returns dated model ids", was **wrong**:
+  the app's real spend file matched the token stats to the cent. Same weakness as the PC run: confident claims about
+  third-party internals. And it cost **49% of the 5-hour pool**, 2x the earlier ~22% estimate.
+- Giving Carbon the list of known findings worked: no repeats, only new or deeper issues.
+- Claude's checking was the expensive part on Claude's side: reading the code behind ~50 findings plus 3 probes.
+- A helper bug turned up: `--timeout 300` (no unit) passed the helper's own check but agy rejects it. Fixed: the
+  helper now always passes seconds with an `s`.
+
+**Claude side (this session, audit only):** 63 turns, context per turn grew from 91k to 224k tokens, 9.7M cache-read
+tokens, 41k output tokens. A big audit fills one session; the fixes go into fresh sessions (one batch each).
+
 ## 2026-12-17 · Setup and smoke tests on Linux
 
 **Tried:** install agy from Google's script (read first; installs to `~/.local/bin/agy`, no root), sign in, then

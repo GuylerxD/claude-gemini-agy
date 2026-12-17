@@ -33,7 +33,7 @@ Whether Gemini is used by default is set in the user's `CLAUDE.md` (see `templat
 | `gemini-4-hydrogen-low` | Trivia: smoke tests, permission probes, quick lookups | Seconds, nearly free | Shallow | ~0.05% of 5h |
 | `gemini-4-neon-high` | Critique when the design is **fuzzy or judgment-heavy** (product logic, scoring, UX rules) | Strong judgment. It found a tie bug and a cross-device state bug in the picker design. | Missed 3 deploy issues that Carbon found. On well-specified designs, Hydrogen High did about as well for less. | ~1.2% of 5h per critique; ~2x Hydrogen per token |
 | `gemini-4-neon-medium` | Builder when the **brief is vague**: run it questions-first | Its questions round found real bugs in Claude's own core | ~2x Hydrogen per token; small UI fix-ups needed | ~3% of 5h for a ~1,000-line build |
-| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. | **~7-22% of the 5-hour pool (up to ~22% for a whole-app audit)**, ~12x Hydrogen High. 3 Carbon rounds were more than half the project's Gemini use. |
+| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. | **~7-22% of the 5-hour pool; a whole-app audit of a ~40k-line app took 49% (16 min, 630k tokens in)**, ~12x Hydrogen High. Check the 5-hour pool is above ~55% before a big Carbon audit. 3 Carbon rounds were more than half the project's Gemini use. |
 | Claude Sonnet/Opus via agy (`agy models` lists them) | Occasional extra test-writing or a second reviewer from a different model family | Equal code quality, much more thorough tests (62 vs 21) | ~30x Gemini's quota per token, from a small separate pool | ~4.5% of its weekly pool per small job |
 | `gemini-pro-orchestrator*` | Not used | — | Claude already plans and splits the work | — |
 
@@ -66,6 +66,11 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
   - Hydrogen High found 8 real issues (4 min, 1.5% of the 5-hour pool).
   - Carbon High found 15 real issues, 0 false alarms, 10 of them new (14 min, **22% of the 5-hour pool**, 6% weekly) — 18 distinct real issues between them.
 - So use Hydrogen High mid-project, and Carbon High once at the end, when the 5-hour pool has room.
+- **Big apps (tested 2026-12-17, ~41k lines):** split the audit by area (one Hydrogen High round each, plus Neon High
+  on judgment-heavy behavior and rule logic, which found the rule gaps the code rounds missed), then run Carbon last
+  with a list of what the area rounds already found, so it hunts for new cross-module defects. Area rounds that pull
+  in whole files to follow calls can read ~1M tokens (~10% of the 5-hour pool each). Carbon's one wrong finding was
+  again a confident claim about API internals: check money / pricing claims against real spend files.
 - Claude verifies every finding against the code and real data before reporting.
 - The architecture summary is also a cheap way to brief a fresh session on an unfamiliar codebase, instead of Claude reading it all.
 
