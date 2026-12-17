@@ -45,6 +45,13 @@ Weekly pool: 75.0 -> 53.4 for the whole audit. About 50 distinct findings, 21 co
   third-party internals. And it cost **49% of the 5-hour pool**, 2x the earlier ~22% estimate.
 - Giving Carbon the list of known findings worked: no repeats, only new or deeper issues.
 - Claude's checking was the expensive part on Claude's side: reading the code behind ~50 findings plus 3 probes.
+
+**Takeaway on Carbon's cost:** Carbon used more of the 5-hour pool (49%) than the other five rounds together (~38%), for
+about as many confirmed bugs as the cheapest Hydrogen round. Its cost scales with what it is handed (40 files, 630k
+tokens at ~12x Hydrogen's rate), not with what it finds. Next time on a big app: give Carbon only the risky core
+(threads, state files, money, startup; ~5k lines, roughly a third of the cost), or let Neon High do the cross-module
+pass, and keep Carbon for one specific risky change. These rules are now in the skill (`skills/gemini-agy/SKILL.md`,
+"Carbon budget rules").
 - A helper bug turned up: `--timeout 300` (no unit) passed the helper's own check but agy rejects it. Fixed: the
   helper now always passes seconds with an `s`.
 

@@ -37,7 +37,7 @@ Whether Gemini is used by default is set in the user's `CLAUDE.md` (see `templat
 | Claude Sonnet/Opus via agy (`agy models` lists them) | Occasional extra test-writing or a second reviewer from a different model family | Equal code quality, much more thorough tests (62 vs 21) | ~30x Gemini's quota per token, from a small separate pool | ~4.5% of its weekly pool per small job |
 | `gemini-pro-orchestrator*` | Not used | — | Claude already plans and splits the work | — |
 
-The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`). Choose models yourself; no need to ask the user. All Gemini models share one weekly and one 5-hour pool, charged by token cost. Watch the 5-hour pool: one Carbon round can take up to ~22% of it.
+The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`). Choose models yourself; no need to ask the user. All Gemini models share one weekly and one 5-hour pool, charged by token cost. Watch the 5-hour pool: one Carbon round took ~22% on a small app and 49% on a ~40k-line app audit.
 
 ## 3. The workflow that worked best
 
@@ -66,11 +66,25 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
   - Hydrogen High found 8 real issues (4 min, 1.5% of the 5-hour pool).
   - Carbon High found 15 real issues, 0 false alarms, 10 of them new (14 min, **22% of the 5-hour pool**, 6% weekly) — 18 distinct real issues between them.
 - So use Hydrogen High mid-project, and Carbon High once at the end, when the 5-hour pool has room.
-- **Big apps (tested 2026-12-17, ~41k lines):** split the audit by area (one Hydrogen High round each, plus Neon High
-  on judgment-heavy behavior and rule logic, which found the rule gaps the code rounds missed), then run Carbon last
-  with a list of what the area rounds already found, so it hunts for new cross-module defects. Area rounds that pull
-  in whole files to follow calls can read ~1M tokens (~10% of the 5-hour pool each). Carbon's one wrong finding was
-  again a confident claim about API internals: check money / pricing claims against real spend files.
+- **Big apps (tested 2026-12-17, ~41k lines, 6 rounds):** split the audit by area: one Hydrogen High round each, plus
+  Neon High on judgment-heavy behavior and rule logic. Area rounds that pull in whole files to follow calls can read
+  ~1M tokens (~10% of the 5-hour pool each).
+  - Value per round in that audit: Hydrogen High (backend) 9 confirmed bugs for 3.5%; Neon High (rules) 6 confirmed,
+    including the most serious bug of the audit, for 16%; Carbon High about 3 new confirmed + 2 good maybes + 1 wrong
+    claim, for **49% of the 5-hour pool and 13% weekly** (more than the other five rounds together).
+  - Why Carbon cost so much: 40 files / 15k lines handed over, 630k tokens read at ~12x Hydrogen's rate, plus heavy
+    thinking. Its cost scales with what you give it, not with what it finds.
+
+**Carbon budget rules (from that audit):**
+- Give Carbon only the risky core (threads, state files, money, startup / shutdown): about 5k lines, not 40 files.
+  Expect roughly a third of the cost.
+- For a whole-app audit of a big app, Neon High is the better cross-module reviewer per % spent; add Carbon only
+  if the 5-hour pool is above ~55% and the app has real concurrency / data-loss risk.
+- Best use of Carbon stays one specific risky change (a migration, a sync rewrite, a deploy script), as in the PC run.
+- Always give it the list of what earlier rounds found (it then hunts for new defects: no repeats in the test).
+- Check its claims about third-party internals (API responses, pricing, library behavior) against real data before
+  believing them: its headline finding in the big audit (dated model ids -> 40x pricing) was wrong, disproved by the
+  app's own spend files.
 - Claude verifies every finding against the code and real data before reporting.
 - The architecture summary is also a cheap way to brief a fresh session on an unfamiliar codebase, instead of Claude reading it all.
 
