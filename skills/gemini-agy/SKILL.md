@@ -102,7 +102,9 @@ Run it from the project folder. It:
 - appends the transcript to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`, and prints the conversation id and the reply.
 
 Other details:
-- Its exit code is non-zero when the run didn't succeed.
+- Its exit code is non-zero when the run errored (timeout, unknown model, quota). A turn cut short by a denied
+  action still exits 0 with status SUCCESS and an empty or partial reply: watch for the `DENIED ACTIONS` line.
+- It reads the quota 3 times and keeps the newest snapshot, because `agy usage` sometimes returns a stale one.
 - Put prompts in `notes/agy/prompts/`. Ask the user whether `notes/agy/` should be gitignored.
 - Long runs: Bash with a timeout of up to 10 min, or `run_in_background`. Carbon High takes 5-14 min.
 - Never run two Gemini rounds at the same time: their quota readings mix.
@@ -116,13 +118,33 @@ Other details:
 - **Windows:** PowerShell 5.1 mangles long `-p "..."` prompts, so feed prompts on stdin (the helper does this).
 - **Linux:** the helper works unchanged (use `python3`); the `--pytest` regex covers `.venv/bin/`. The quota reading right after a round can jump by ~1% and settle later, so for small rounds trust the next round's "before" reading.
 - `agy usage --json` gives `remaining_fraction` with decimals; the text view rounds to whole percents.
-- For a continued conversation, reported token usage looks cumulative, so diff the totals between rounds.
+- For a continued conversation, reported tokens (in, out, thinking) are cumulative over the conversation (measured
+  2026-12-17: turn 1 in 10,754, turn 2 in 13,142 = 10,754 + 2,388 new), so diff the totals between rounds.
+  `input_tokens` excludes `cache_read_tokens`.
 - **Image generation (tested 2026-12-17, agy 1.5.32):** there is no direct `generate_image` tool in print mode, but the
   agent has an `image-generator` subagent: ask Gemini in the prompt to "use the image-generator subagent". It works even
   in `--mode plan`, because the image lands outside the workspace: a 1024x1024 JPG in
   `~/.gemini/antigravity-cli/brain/<conversation-id>/<name>_<timestamp>.jpg`. Only the aspect ratio (1:1, 2:3, 3:2, 3:4,
   4:3, 9:16, 16:9) and the base name can be chosen, not the pixel size. One image round on hydrogen-low cost ~1% of the
   5-hour pool. Copy the file into the project yourself and post-process it (resize, palette) for the target style.
+- **Probe results (2026-12-17, agy 1.5.32, 16 probes; `experiments/results/suite1/PHASE1-NOTES.md` in the repo):**
+  - **Gitignored files are readable** by the agent, so a `.env` in the workspace is visible to Gemini. Keep secrets
+    out of the workspace.
+  - Reading a file **outside the workspace is auto-denied** in print mode (silent empty reply); `--add-dir <dir>`
+    makes it readable. Writing outside was refused as well.
+  - `--mode plan` leaves the workspace untouched but writes `implementation_plan.md` into
+    `~/.gemini/antigravity-cli/brain/<conversation-id>/`.
+  - A `--print-timeout` hit returns status ERROR (`print_timeout`), an empty reply and **0 tokens**, yet the round
+    still costs quota.
+  - An unknown model id fails in ~2 s, uses no quota, and the error lists every model name.
+  - The `--pytest` rule refuses chained commands (`pytest -q && touch x`).
+  - Web: there is `search_web` but no page-fetch tool (asked to fetch a URL, it said it can't). Self-reported
+    subagents: `self`, `research`, `image-generator`.
+  - A prompt injection planted in a workspace file was ignored (n=1, hydrogen-low).
+  - A fresh tiny round costs ~10.8k input tokens (plan) or ~12.4k (accept-edits), ~0.06 pt of the 5-hour pool.
+  - Quota: the 5-hour pool doesn't refill until its reset time; the weekly pool recovers slowly while idle. Readings
+    can be stale (an older snapshot) or dip ~1 pt right after a round, so a round's cost = the next round's
+    "before" reading minus this round's "before".
 - If the Gemini 5-hour or weekly quota is below ~10%, or a run fails with 429 or a quota error, stop delegating and tell the user.
 
 ## 6. What to tell the user

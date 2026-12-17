@@ -26,7 +26,8 @@ The full write-up is in [`docs/experiment-report.md`](docs/experiment-report.md)
 - Adds a `[<project> · <label>]` line to the prompt, so runs are easy to find in `agy --hub`.
 - Adds a footer telling the agent that shell commands are denied. In headless agy, a denied command silently ends the turn.
 - With `--pytest`, uses a regex permission rule to limit which command runs to `.venv/(Scripts|bin)/python -m pytest <plain args>`. Because pytest executes project code (tests, `conftest.py`), this is not a sandbox; use it only on projects you trust, with a clean git tree.
-- Reads the Gemini quota (weekly and 5-hour, to 2 decimals) before and after the round.
+- Reads the Gemini quota (weekly and 5-hour, to 2 decimals) before and after the round. It reads 3 times and keeps the
+  newest snapshot, because `agy usage` sometimes returns a stale one.
 - Appends the prompt and reply to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`.
 - Prints the conversation id, time, tokens, quota change and the reply.
 

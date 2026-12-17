@@ -12,6 +12,43 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Experiment suite, phases 0-1: idle quota watch and 16 agy behaviour probes
+
+**Tried:** the first two phases of the controlled suite in `experiments/`. Phase 0: 20 minutes of quota readings with
+no rounds. Phase 1: 16 probes on `gemini-4-hydrogen-low` (19 rounds), each with a hypothesis and an automatic check,
+run headless by `experiments/scripts/run_matrix.py`. Claude then read every probe record and wrote a verdict per probe
+(`experiments/results/suite1/PHASE1-NOTES.md`). The step itself was started by a timer as a headless Claude session.
+
+| Phase | Rounds | Model | Time | Gemini 5-hour pool left | Weekly left |
+|---|---|---|---|---|---|
+| 0 idle watch | 0 | - | 20 min | 10.29 -> 10.29 | 53.35 -> 53.35 |
+| 1 probes | 19 (incl. a P15 re-run) | hydrogen-low | ~4 min of runs | 100.00 -> 97.99 | 53.85 -> 52.60 |
+
+**Learned (all 16 probes behaved as hypothesised, once a harness bug was fixed):**
+- **Gitignored files are readable** by the agent. A `.env` in the workspace is visible to Gemini.
+- Reading outside the workspace is auto-denied in print mode (silent empty reply); `--add-dir` opens it up.
+- A denied action ends the turn with status SUCCESS and exit 0. The helper's exit code alone doesn't tell you the
+  turn finished.
+- A print timeout reports 0 tokens, yet the round still costs quota. Plan mode writes its plan into agy's own brain
+  folder, never into the workspace.
+- Token counts in a continued conversation are cumulative (turn 2 = turn 1 + the new part).
+- There is a `search_web` tool but no page fetch. A planted prompt injection in a workspace file was ignored (once,
+  on the smallest model).
+- **Quota readings need care:** the 5-hour pool doesn't refill until its reset time, while the weekly pool crept up
+  ~0.5 pt over 2.5 idle hours. About 1 `agy usage` read in 8 returns a stale older snapshot, and the reading right
+  after a round can dip ~1 pt and come back. The helper now reads 3 times and keeps the newest snapshot; costs are
+  best taken from one "before" reading to the next.
+- A fresh tiny round costs ~10.8k input tokens and ~0.06 pt of the 5-hour pool: 19 probes for ~2 pt.
+
+**Teamwork:** there was no real co-op this time; Gemini was the test subject. Claude's job was reading records, and
+that paid off twice: one probe's "UNEXPECTED" was the harness's fault (the helper's footer told Gemini that only
+pytest was allowed, so it refused by itself and the permission rule was never tested). And the quota noise turned
+out to be stale snapshots, not random flips: the first fix (lowest value per pool) would have been wrong for the
+weekly pool, which Phase 0's data showed. Both fixes are committed; the skill's gotchas now include the probe results.
+
+**Claude side (phase 1 session):** 43 turns, context per turn grew from 21k to 91k tokens, 2.5M cache-read tokens,
+28k output tokens.
+
 ## 2026-12-17 · Can agy make pictures? (image probe)
 
 **Tried:** asked whether agy can generate images, to use Gemini as an art helper (game textures, posters) and not
