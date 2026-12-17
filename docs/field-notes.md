@@ -36,8 +36,8 @@ only as a coder. Two tiny rounds in a scratch folder, `--mode plan`.
 
 ## 2026-12-17 · Whole-app audit of a big app (~41k lines), all models
 
-**Tried:** the first whole-app audit of a mature single-user Python desktop app (Tkinter windows, an offscreen 3D
-renderer, an LLM-driven background thread, JSON state files; ~41k lines). Too big for one round, so: a cheap probe,
+**Tried:** the first whole-app audit of a private hobby project (a mature single-user Python desktop app with a
+GUI, 3D rendering, an LLM-driven background thread and local state files; ~41k lines). Too big for one round, so: a cheap probe,
 three Hydrogen High rounds by area, Neon High on the judgment-heavy behavior and rule logic, then one Carbon High
 cross-module pass that was told what rounds 1-4 had already found. All `--mode plan` (read-only). Claude checked every
 finding against the code, measured the big ones with hidden headless probes, and checked money claims against the
