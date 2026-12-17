@@ -61,23 +61,25 @@ def find_agy() -> str:
 def quota(agy: str, reads: int = 3) -> dict[str, float]:
     """Remaining fraction per bucket id, e.g. {'gemini-weekly': 0.85, 'gemini-5h': 0.93, '3p-weekly': ...}.
 
-    `agy usage` now and then returns a stale, older reading (more quota left than is true; seen in about
-    1 read in 8 on agy 1.5.32). Stale values are always higher, so take the lowest of `reads` readings
-    per bucket."""
-    best: dict[str, float] = {}
+    `agy usage` now and then returns a stale, older snapshot of all buckets (about 1 read in 8 on agy 1.5.32).
+    So read `reads` times and keep the newest snapshot: the one with the latest Gemini 5h reset_time and, within
+    the same window, the least 5h quota left (the 5h pool never refills before its reset). Buckets are not mixed
+    across reads, because the weekly pool does recover slowly and its stale value can be lower or higher."""
+    snaps: list[tuple[tuple[str, float], dict[str, float]]] = []
     for _ in range(max(1, reads)):
         try:
             proc = subprocess.run([agy, "usage", "--json"], capture_output=True, timeout=60)
             if proc.returncode != 0:
                 raise RuntimeError(f"exit {proc.returncode}")
             data = json.loads(proc.stdout.decode("utf-8", "replace"))
-            for g in data["command"]["data"]["groups"]:
-                for b in g["buckets"]:
-                    v = float(b["remaining_fraction"])
-                    best[b["id"]] = min(v, best.get(b["id"], v))
+            buckets = [b for g in data["command"]["data"]["groups"] for b in g["buckets"]]
+            snap = {b["id"]: float(b["remaining_fraction"]) for b in buckets}
+            five = next((b for b in buckets if b["id"] == "gemini-5h"), {})
+            key = (str(five.get("reset_time") or "9999"), -float(five.get("remaining_fraction", 0)))  # none = untouched full pool
+            snaps.append((key, snap))
         except Exception as exc:
             print(f"warning: could not read agy quota ({exc})", file=sys.stderr)
-    return best
+    return max(snaps, key=lambda s: s[0])[1] if snaps else {}
 
 
 def parse_timeout(raw: str) -> int:
