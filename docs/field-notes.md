@@ -14,6 +14,58 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · After the audit: fixing everything in a chain of fresh sessions (Gemini wrote none of it)
+
+**Tried:** turning the big-app audit (entry below) into fixes. The 17 audit bugs Claude had confirmed, plus 10 older
+open bugs, went into 5 fix batches, each run as its own fresh Claude session (`claude -p` once the chain was going). Each session read
+a handoff note, fixed its batch in a worktree, ran the app's full test suite, merged its own PR, rewrote the note and
+started the next session (batch 1 ran interactively, batches 2-5 headless). A separate coordinating session only split the bugs into batches, watched the chain with a
+small background script (wake on a merge to main, or when no headless session has run for 4 minutes) and sent the
+user push notifications.
+
+| Session | Bugs | Turns | Claude output tokens | Cache read | Context per turn (mean / max) | Gemini rounds |
+|---|---|---|---|---|---|---|
+| batch 1 (content gates, interactive) | 5 | 59 | 29,595 | 5.18M | 89k / 122k | 0 (5-hour pool at 10%) |
+| batch 2 (budget + offline) | 5 + 1 small | 58 | 37,196 | 4.88M | 86k / 123k | 0 |
+| batch 3 (privacy + windows) | 7 | 99 | 54,960 | 9.89M | 101k / 167k | 0 |
+| batch 4, first try | 7 of 8 written | 55 | 27,471 | 3.91M | 73k / 106k | 0, then Claude's 5-hour limit hit |
+| batch 4, resumed | the rest | 81 | 54,754 | 9.22M | 116k / 172k | 0 |
+| batch 5 (tests) | 2 | 47 | 18,670 | 2.85M | 62k / 84k | 0 |
+| coordinator | none (planning + watching) | 60 | 33,986 | 5.59M | 96k / 131k | 0 |
+
+All 27 bugs fixed and merged in 5 h 20 min wall time (about 2.7 h of it stopped at Claude's 5-hour limit), 5 PRs,
+each with a green full test run. Gemini: 0 rounds. Pools when
+the chain ended: 5-hour 77%, weekly 48%.
+
+**How the teamwork went (honestly: it didn't happen):**
+- The audit's Carbon round had left the Gemini 5-hour pool at ~11%. The first fix session found it at 10.3%, under
+  the "stop delegating" line, and worked alone. A separate Gemini experiment suite ran the same afternoon on the
+  same shared pool.
+- By the time the pool had refilled, the remaining batches were "finish a precise, already-planned fix", and each
+  session judged a Gemini round not worth its cost. That judgment was reasonable for writing the fixes. The missed
+  chance was review: a cheap Hydrogen review of each batch's diff is exactly where Gemini pays off.
+- So for this project, Gemini's whole value came from finding the bugs (about 50 findings, 21 confirmed; 17 of
+  the 27 bugs fixed here came from that audit), not from fixing them.
+
+**Things the chain taught (not Gemini-specific):**
+- **Claude's own 5-hour limit can stop a headless step mid-way.** The session just ends with "You've hit your
+  5-hour limit" in its transcript: no handoff written, uncommitted work in the worktree, no next session started.
+  The coordinator's "no headless session for 4 minutes" check caught it. The fix: commit the work as WIP, add a
+  "half done: here is what's written, here is what's left" paragraph to the handoff, then start a fresh session after
+  the reset. Nothing was lost or redone.
+- **Resuming a half-done step costs more than a clean step:** the resumed batch 4 had the biggest context of the
+  chain (116k mean), because it re-read the partial diff before going on.
+- **Fresh sessions kept each step cheap:** mean context 62-116k per turn. Batch 3 (99 turns, 7 bugs) shows why
+  batches should stay small: its context climbed to 167k.
+- **A watcher beats asking the user to check:** one background `until` loop per wait, exiting on a merge or a stall,
+  then a push notification. The user only saw pings.
+
+**Takeaways for the skill:** budget the Gemini 5-hour pool across the audit **and** the fix chain (a big Carbon round
+at the end of an audit leaves nothing for the first fixes), and give Gemini the review role in fix batches. Added to
+`skills/gemini-agy/SKILL.md` under the audit section.
+
+---
+
 ## 2026-12-17 · Adding GPT through Codex (setup tests)
 
 **Tried:** adding OpenAI's GPT models as a second teammate next to Gemini, through the Codex CLI on a ChatGPT Plus
