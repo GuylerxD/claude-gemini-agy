@@ -50,12 +50,18 @@ Run it from the project folder. It:
 - adds the `[<project> · <label>]` label line;
 - runs `codex exec` with `--mode plan` = read-only sandbox, `--mode edit` = workspace-write sandbox;
 - sets approvals to `never`, so a blocked action fails instead of hanging on a question nobody can answer;
-- reads the plan's limits (5-hour and weekly, % used) from Codex's session file after the round;
+- skips exec-policy rules and the user's `config.toml` (`--ignore-rules --ignore-user-config`), so no "allow" rule
+  or MCP server can act outside the sandbox;
+- reads this round's tokens, model, effort and the plan's limits (5-hour and weekly, % used) from Codex's session
+  file; on a continued conversation only the new part counts;
 - appends the transcript, the commands Codex ran and the files it changed to `notes/codex/<label>.md`, a row to
   `notes/codex/usage.csv`, and prints the conversation id, model, effort, tokens, limits and the reply.
 
 Other details:
-- Its exit code is non-zero when the run didn't succeed.
+- Its exit code is non-zero when the run didn't succeed: success needs a completed turn. Retry errors that
+  recover don't count as failures; they're logged as warnings.
+- A file change Codex tried but couldn't make is listed separately ("file changes that failed").
+- On a timeout it stops Codex and everything Codex started.
 - Put prompts in `notes/codex/prompts/`. Ask the user whether `notes/` should be gitignored.
 - Never run two Codex rounds at the same time, and never a Codex and an agy round at once if you're reading
   either's limits: readings get muddled.
@@ -69,9 +75,10 @@ Other details:
   patch tool, and the helper lists every command it ran.
 - **Never** pass `--dangerously-bypass-approvals-and-sandbox`, and don't use `--approve-for-me`.
 - `codex exec` refuses to run outside a git repository; that's on purpose, so start one first.
-- `codex exec resume` has no `--sandbox` flag. The helper passes the sandbox as `-c sandbox_mode=...` on both new
-  and resumed rounds; tested: a resumed `plan` round still can't write.
-- For a continued conversation, reported token usage is cumulative, so diff the totals between rounds.
+- `codex exec resume` has no `--sandbox`, `-C` or `--add-dir` flags of its own. The helper passes the sandbox as
+  `-c sandbox_mode=...` and puts `-C` / `--add-dir` before `resume`; tested: a resumed `plan` round still can't
+  write, and a resumed round works in the folder the helper runs from.
+- Codex's own token numbers for a continued conversation are cumulative; the helper subtracts the earlier rounds.
 - **Linux install needs two files**, both from the same release: `codex` and `codex-code-mode-host`, side by side
   in `~/.local/bin`. Without the second, every file read fails and the model just says it couldn't see the file.
 - Images: `--image <file>` attaches a screenshot; tested with a PNG in `plan` mode.

@@ -11,8 +11,10 @@ What it does:
 - Prefixes the prompt with a label line "[<project> · <label>]" (unless the prompt already starts with "[").
 - --mode plan runs Codex in its read-only sandbox; --mode edit in its workspace-write sandbox (it can edit files in
   the project and run commands there, with no network). Approvals are off ("never"), so anything the sandbox
-  blocks just fails. It never uses --dangerously-bypass-approvals-and-sandbox.
-- Reads the ChatGPT plan's rate limits (5-hour and weekly, % used) that Codex records in its session file.
+  blocks just fails. User and project exec-policy rules and the user's config.toml (MCP servers included) are not
+  loaded, so nothing can run outside the sandbox. It never uses --dangerously-bypass-approvals-and-sandbox.
+- Reads this round's tokens, model, effort and the ChatGPT plan's rate limits (5-hour and weekly, % used) from
+  Codex's session file; for a continued conversation only the new part counts.
 - Appends prompt + reply to <log-dir>/<label>.md, a row to <log-dir>/usage.csv, and saves the raw JSONL events.
 - Prints the conversation id, time, tokens, limits and the reply.
 """
@@ -25,12 +27,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 SANDBOX = {"plan": "read-only", "edit": "workspace-write"}
+TOKEN_KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
 
 
 def find_codex() -> str:
@@ -62,36 +66,69 @@ def session_file(thread_id: str) -> Path | None:
     return hits[-1] if hits else None
 
 
-def session_info(thread_id: str) -> tuple[dict[str, float], str, str]:
-    """From the session file: the last rate-limit reading ({'5h': % used, 'weekly': % used}), the model and effort."""
-    path = session_file(thread_id)
+def session_lines(path: Path | None) -> list[str]:
+    if not path:
+        return []
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+
+
+def total_tokens(lines: list[str]) -> dict[str, int]:
+    """The conversation's running token totals as of the last token_count event in these lines."""
+    totals: dict[str, int] = {}
+    for line in lines:
+        if '"token_count"' not in line:
+            continue
+        try:
+            info = (json.loads(line).get("payload") or {}).get("info") or {}
+        except Exception:
+            continue
+        tu = info.get("total_token_usage") or {}
+        if tu:
+            totals = {k: int(tu.get(k) or 0) for k in TOKEN_KEYS}
+    return totals
+
+
+def round_info(lines: list[str]) -> tuple[dict[str, float], str, str]:
+    """From this round's session lines only: rate limits ({'5h': % used, 'weekly': % used}), model and effort."""
     limits: dict[str, float] = {}
     model = effort = ""
-    if not path:
-        return limits, model, effort
-    try:
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            if '"rate_limits"' not in line and '"turn_context"' not in line:
-                continue
+    for line in lines:
+        if '"rate_limits"' not in line and '"turn_context"' not in line:
+            continue
+        try:
             ev = json.loads(line)
-            payload = ev.get("payload") or {}
-            if ev.get("type") == "turn_context":
-                model = payload.get("model") or model
-                effort = payload.get("effort") or payload.get("reasoning_effort") or effort
-            for key in ("primary", "secondary"):
-                w = (payload.get("rate_limits") or {}).get(key) or {}
-                if "used_percent" not in w:
-                    continue
-                mins = w.get("window_minutes") or 0
-                name = "5h" if mins == 300 else "weekly" if mins == 10080 else f"{mins}m"
-                limits[name] = float(w["used_percent"])
-    except Exception as exc:
-        print(f"warning: could not read the Codex session file ({exc})", file=sys.stderr)
+        except Exception:
+            continue
+        payload = ev.get("payload") or {}
+        if ev.get("type") == "turn_context":
+            model = payload.get("model") or ""
+            effort = payload.get("effort") or payload.get("reasoning_effort") or ""
+        for key in ("primary", "secondary"):
+            w = (payload.get("rate_limits") or {}).get(key) or {}
+            if "used_percent" not in w:
+                continue
+            mins = w.get("window_minutes") or 0
+            name = "5h" if mins == 300 else "weekly" if mins == 10080 else f"{mins}m"
+            limits[name] = float(w["used_percent"])
     return limits, model, effort
 
 
 def fmt(q: dict[str, float], key: str) -> str:
     return f"{q[key]:.1f}" if key in q else "?"
+
+
+def kill_tree(proc: subprocess.Popen) -> None:
+    """Stop codex and everything it started (on Windows, codex.cmd -> node -> codex)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=30)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except Exception:
+        proc.kill()
 
 
 def main() -> None:
@@ -121,8 +158,10 @@ def main() -> None:
         timeout_secs = parse_timeout(a.timeout)
     except ValueError as exc:
         p.error(str(exc))
-    if a.conversation and not re.fullmatch(r"[A-Za-z0-9-]+", a.conversation):
-        p.error(f"invalid --conversation {a.conversation!r}")
+    if a.conversation and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", a.conversation):
+        p.error(f"invalid --conversation {a.conversation!r}: expected an id like 01a282b5-4796-...")
+    if a.add_dir and a.mode != "edit":
+        p.error("--add-dir only makes sense with --mode edit")
 
     prompt_path = Path(a.prompt)
     if not prompt_path.is_file():
@@ -140,10 +179,16 @@ def main() -> None:
     if last_msg.exists():
         last_msg.unlink()
 
+    # Workspace options go before `resume` (its own help doesn't list them), so a resumed round works in this
+    # project with these folders, not wherever the conversation started.
+    ws = ["-C", str(Path.cwd())]
+    for d in a.add_dir:
+        ws += ["--add-dir", d]
     # `codex exec resume` has no --sandbox flag, so the sandbox goes in as a config key on both paths.
     # approval_policy "never": exec can't ask a human anyway; anything outside the sandbox just fails.
-    opts = ["--json", "-o", str(last_msg), "-c", f'sandbox_mode="{SANDBOX[a.mode]}"',
-            "-c", 'approval_policy="never"']
+    # --ignore-rules / --ignore-user-config: no exec-policy "allow" rule or MCP server can act outside the sandbox.
+    opts = ["--json", "-o", str(last_msg), "--ignore-rules", "--ignore-user-config",
+            "-c", f'sandbox_mode="{SANDBOX[a.mode]}"', "-c", 'approval_policy="never"']
     if a.model:
         opts += ["-m", a.model]
     if a.effort:
@@ -151,30 +196,41 @@ def main() -> None:
     for img in a.image:
         opts += ["-i", img]
     if a.conversation:
-        args = [codex, "exec", "resume", *opts, a.conversation, "-"]
+        args = [codex, "exec", *ws, "resume", *opts, a.conversation, "-"]
     else:
-        args = [codex, "exec", *opts, "-C", str(Path.cwd())]
-        for d in a.add_dir:
-            args += ["--add-dir", d]
-        args += ["-"]
+        args = [codex, "exec", *ws, *opts, "-"]
 
+    before = session_lines(session_file(a.conversation))
     t0 = time.time()
+    popen_kw: dict = {"start_new_session": True} if os.name != "nt" else {
+        "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
+    proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **popen_kw)
     try:
-        proc = subprocess.run(args, input=prompt.encode("utf-8"), capture_output=True, timeout=timeout_secs)
+        out_b, err_b = proc.communicate(input=prompt.encode("utf-8"), timeout=timeout_secs)
     except subprocess.TimeoutExpired:
-        sys.exit(f"codex timed out after {timeout_secs}s")
+        kill_tree(proc)
+        try:
+            proc.communicate(timeout=30)
+        except Exception:
+            pass
+        sys.exit(f"codex timed out after {timeout_secs}s (stopped it and its child processes)")
     secs = round(time.time() - t0)
 
-    raw = proc.stdout.decode("utf-8", "replace")
+    raw = out_b.decode("utf-8", "replace")
     (log_dir / f"{a.label}.last.jsonl").write_text(raw, encoding="utf-8")
-    err = proc.stderr.decode("utf-8", "replace")
+    err = err_b.decode("utf-8", "replace")
     err_path = log_dir / f"{a.label}.err"
     if err.strip():
         err_path.write_text(err, encoding="utf-8")
     elif err_path.exists():
         err_path.unlink()
 
-    thread, usage, errors, commands, files = a.conversation, {}, [], [], []
+    thread, usage, completed = a.conversation, {}, False
+    failures: list[str] = []  # turn.failed: the round really failed
+    warnings: list[str] = []  # error events: may be retries that later recovered
+    commands: list[str] = []
+    files: list[str] = []
+    failed_files: list[str] = []
     reply_parts: list[str] = []
     for line in raw.splitlines():
         try:
@@ -185,9 +241,12 @@ def main() -> None:
         if t == "thread.started":
             thread = ev.get("thread_id", thread)
         elif t == "turn.completed":
+            completed = True
             usage = ev.get("usage") or usage
-        elif t in ("turn.failed", "error"):
-            errors.append(json.dumps(ev.get("error") or ev.get("message") or ev))
+        elif t == "turn.failed":
+            failures.append(json.dumps(ev.get("error") or ev))
+        elif t == "error":
+            warnings.append(str(ev.get("message") or json.dumps(ev)))
         elif t == "item.completed":
             item = ev.get("item") or {}
             kind = item.get("type") or item.get("item_type")
@@ -196,28 +255,42 @@ def main() -> None:
             elif kind == "command_execution":
                 commands.append(f"{item.get('command')} -> exit {item.get('exit_code')}")
             elif kind == "file_change":
-                files += [f"{c.get('kind')} {c.get('path')}" for c in item.get("changes") or []]
+                changes = [f"{c.get('kind')} {c.get('path')}" for c in item.get("changes") or []]
+                (files if item.get("status", "completed") == "completed" else failed_files).extend(changes)
+            elif kind == "error":
+                warnings.append(str(item.get("message")))
     reply = last_msg.read_text(encoding="utf-8") if last_msg.is_file() else "\n\n".join(reply_parts)
-    ok = proc.returncode == 0 and not errors
-    status = "SUCCESS" if ok else f"FAILED (exit {proc.returncode})"
-    rl, used_model, used_effort = session_info(thread)
+    ok = proc.returncode == 0 and completed and not failures
+    status = "SUCCESS" if ok else f"FAILED (exit {proc.returncode}{'' if completed else ', no completed turn'})"
+
+    after = session_lines(session_file(thread))
+    # A resumed session file only grows; if it didn't start with the old lines, count it all as new.
+    new_lines = after[len(before):] if after[:len(before)] == before else after
+    rl, used_model, used_effort = round_info(new_lines)
+    t_after, t_before = total_tokens(after), total_tokens(before)
+    if t_after:
+        tok = {k: t_after.get(k, 0) - t_before.get(k, 0) for k in TOKEN_KEYS}
+    else:  # no session file: fall back to the event stream (cumulative on a continued conversation)
+        tok = {k: usage.get(k) for k in TOKEN_KEYS}
     model = a.model or used_model or "default model"
     effort = a.effort or used_effort or "default effort"
     limits = f"5h {fmt(rl, '5h')}%, weekly {fmt(rl, 'weekly')}%"
-    tin, tcache, tout = usage.get("input_tokens"), usage.get("cached_input_tokens"), usage.get("output_tokens")
-    treason = usage.get("reasoning_output_tokens")
+    tin, tcache, tout, treason = (tok[k] for k in TOKEN_KEYS)
 
     with open(log_dir / f"{a.label}.md", "a", encoding="utf-8") as f:
-        f.write(f"\n\n---\n## Claude -> Codex ({model}, {effort}, "
-                f"{a.mode})\n\n{prompt}\n\n")
-        f.write(f"## Codex reply (status {status}, {secs}s, conversation {thread}, tokens in {tin} (cached {tcache}) "
-                f"out {tout} reasoning {treason}, plan limits used {limits})\n\n{reply}\n")
+        f.write(f"\n\n---\n## Claude -> Codex ({model}, {effort}, {a.mode})\n\n{prompt}\n\n")
+        f.write(f"## Codex reply (status {status}, {secs}s, conversation {thread}, this round's tokens in {tin} "
+                f"(cached {tcache}) out {tout} reasoning {treason}, plan limits used {limits})\n\n{reply}\n")
         if commands:
             f.write("\n_Commands run:_\n" + "".join(f"- `{c}`\n" for c in commands))
         if files:
             f.write("\n_Files changed:_\n" + "".join(f"- {c}\n" for c in files))
-        if errors:
-            f.write(f"\n_Errors: {'; '.join(errors)}_\n")
+        if failed_files:
+            f.write("\n_File changes that failed:_\n" + "".join(f"- {c}\n" for c in failed_files))
+        if failures:
+            f.write(f"\n_Turn failed: {'; '.join(failures)}_\n")
+        if warnings:
+            f.write(f"\n_Warnings: {'; '.join(warnings)}_\n")
 
     usage_csv = log_dir / "usage.csv"
     new = not usage_csv.exists()
@@ -235,8 +308,12 @@ def main() -> None:
         print(f"commands run: {len(commands)} (see {log_dir / (a.label + '.md')})")
     if files:
         print("files changed: " + ", ".join(files))
-    if errors:
-        print("ERRORS: " + "; ".join(errors))
+    if failed_files:
+        print("FILE CHANGES THAT FAILED: " + ", ".join(failed_files))
+    if failures:
+        print("TURN FAILED: " + "; ".join(failures))
+    if warnings and not ok:
+        print("warnings: " + "; ".join(warnings))
     if not ok and not reply.strip() and err.strip():
         print("codex stderr (last lines):\n" + "\n".join(err.strip().splitlines()[-5:]))
     print(reply)
