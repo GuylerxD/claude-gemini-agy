@@ -1,0 +1,126 @@
+{
+ "note": "Seeded-bug review head-to-head: 4 models x 3 repeats (rotated order), plus Neon Medium x1 and Carbon High x2 last. Expected ~25-40 points of the 5-hour pool; Carbon alone ~7-15 each on a fixture this size.",
+ "runs": [
+  {
+   "id": "rev-hl-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-low",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hm-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hh-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-nh-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-neon-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hm-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hh-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-nh-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-neon-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hl-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-low",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hh-3",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-nh-3",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-neon-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hl-3",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-low",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-hm-3",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-nm-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-neon-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-ch-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-carbon-high",
+   "mode": "plan",
+   "timeout": "1800s"
+  },
+  {
+   "id": "rev-ch-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-carbon-high",
+   "mode": "plan",
+   "timeout": "1800s",
+   "note": "only if the 5h pool allows; drop otherwise"
+  }
+ ]
+}

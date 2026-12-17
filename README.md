@@ -20,6 +20,7 @@ The full write-up is in [`docs/experiment-report.md`](docs/experiment-report.md)
 | `templates/CLAUDE-snippet.md` | A section for your `~/.claude/CLAUDE.md` that makes Gemini the default |
 | `docs/experiment-report.md` | What we did, what each model was good at, and what it cost |
 | `docs/field-notes.md` | A running log of later tests on Linux: rounds, quota readings, how the pairing went |
+| `experiments/` | Controlled experiments with known answers: seeded-bug review fixture, build fixture with hidden acceptance tests, agy behaviour probes, a matrix runner and scorer. See [`experiments/README.md`](experiments/README.md) |
 
 ## What `agy_run.py` does
 - Adds a `[<project> · <label>]` line to the prompt, so runs are easy to find in `agy --hub`.

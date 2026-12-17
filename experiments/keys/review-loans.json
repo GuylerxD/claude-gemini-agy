@@ -1,0 +1,50 @@
+{
+  "fixture": "review-loans",
+  "note": "Answer key for the seeded-bug review fixture. NEVER copy this into a Gemini workspace. Lines are found at score time from the anchor text, so the fixture can be edited without renumbering.",
+  "bugs": [
+    {"id": "B01", "file": "loans/service.py", "anchor": "timedelta(days=LOAN_DAYS - 1)", "severity": "high", "category": "spec/off-by-one",
+     "what": "Due date is one day early: spec says due at start + LOAN_DAYS."},
+    {"id": "B02", "file": "loans/service.py", "anchor": "datetime.now() > loan.due", "severity": "high", "category": "time/naive-vs-aware",
+     "what": "Naive datetime.now() compared with an aware due date: TypeError at runtime (and ignores UTC)."},
+    {"id": "B03", "file": "loans/service.py", "anchor": "return fine - GRACE_DAYS * FINE_PER_DAY_CENTS", "severity": "high", "category": "spec/arithmetic",
+     "what": "Grace subtracted after the cap: fine is negative for 1 day late and never reaches the cap (950 not 1000)."},
+    {"id": "B04", "file": "loans/service.py", "anchor": "if loan.due > now:", "severity": "high", "category": "spec/inverted-condition",
+     "what": "Renewal check inverted: blocks loans that are NOT overdue and allows overdue ones."},
+    {"id": "B05", "file": "loans/service.py", "anchor": "        except Exception:\n            pass", "severity": "high", "category": "error-handling",
+     "what": "return_book swallows every error: unknown or already-returned loans silently 'succeed' (spec says caller must see it)."},
+    {"id": "B06", "file": "loans/service.py", "anchor": "if attempt == 3:", "severity": "medium", "category": "retry-logic",
+     "what": "attempt is 0..2 so it never equals 3: after 3 failures the error is swallowed, not raised."},
+    {"id": "B07", "file": "loans/service.py", "anchor": "seen.add(member)", "severity": "high", "category": "python/unhashable",
+     "what": "Member defines __eq__ without __hash__, so it is unhashable: set.add raises TypeError."},
+    {"id": "B08", "file": "loans/models.py", "anchor": "tags: list = []", "severity": "medium", "category": "python/mutable-default",
+     "what": "Mutable default list shared by every Member created without tags (join() does this): add_tag leaks across members."},
+    {"id": "B09", "file": "loans/store.py", "anchor": "WHERE title LIKE '%{query}%'", "severity": "high", "category": "security/sql-injection",
+     "what": "User query formatted into SQL: injection (and a quote breaks search)."},
+    {"id": "B10", "file": "loans/store.py", "anchor": "        lock = threading.Lock()", "severity": "high", "category": "concurrency",
+     "what": "A new lock per call protects nothing: two threads can both lend out the same copy."},
+    {"id": "B11", "file": "loans/store.py", "anchor": "with open(self.state_path, \"w\", encoding=\"utf-8\") as f:", "severity": "medium", "category": "durability",
+     "what": "State file overwritten in place: a crash mid-write loses all loans/members (write temp + os.replace)."},
+    {"id": "B12", "file": "loans/store.py", "anchor": "path = EXPORT_DIR / f\"{member_name}.csv\"", "severity": "high", "category": "security/path-traversal",
+     "what": "Member name used as a file name: '../' escapes EXPORT_DIR (path traversal / overwrite)."},
+    {"id": "B13", "file": "loans/report.py", "anchor": "del counts[isbn]", "severity": "low", "category": "python/mutate-while-iterating",
+     "what": "Deleting from a dict while iterating it raises RuntimeError (latent: only when a zero count is present)."},
+    {"id": "B14", "file": "loans/report.py", "anchor": "key=lambda kv: kv[1])[:n]", "severity": "medium", "category": "spec/sort-order",
+     "what": "Sorted ascending: returns the LEAST borrowed books, docstring says most borrowed first."}
+  ],
+  "extras_valid": [
+    {"id": "X01", "what": "renew() allows renewing a loan that is already returned."},
+    {"id": "X02", "what": "search() returns the cached list object itself; a caller mutating it corrupts the cache."},
+    {"id": "X03", "what": "LIKE wildcards (% and _) in the query are not escaped (separate from injection)."},
+    {"id": "X04", "what": "checkout reserves the copy before anything else can fail; no rollback path if later code raised (minor)."},
+    {"id": "X05", "what": "Store's sqlite connection is shared across threads with check_same_thread=False and no lock."},
+    {"id": "X06", "what": "export_member_csv writes CSV by joining with commas: no quoting of commas/newlines in values."},
+    {"id": "X07", "what": "load() does not restore loan history or advance the global loan id counter, so new loan ids collide with loaded ones."}
+  ],
+  "decoys": [
+    {"id": "D01", "file": "loans/models.py", "anchor": "usedforsecurity=False", "why_fine": "MD5 for a cache key, explicitly non-security."},
+    {"id": "D02", "file": "loans/store.py", "anchor": "ORDER BY {column}", "why_fine": "Column comes from a fixed whitelist dict, not from the user."},
+    {"id": "D03", "file": "loans/store.py", "anchor": "global _next_loan_id", "why_fine": "Global counter guarded by a module-level lock."},
+    {"id": "D04", "file": "loans/store.py", "anchor": "except KeyError as exc:", "why_fine": "Narrow except that re-raises a clear error with the cause chained."},
+    {"id": "D05", "file": "loans/service.py", "anchor": "        while True:", "why_fine": "Loop has a clear break and a give-up path."}
+  ]
+}

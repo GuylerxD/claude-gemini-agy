@@ -43,6 +43,8 @@ FOOTER = (
 
 
 def find_agy() -> str:
+    if override := os.environ.get("AGY_BIN"):  # e.g. a stand-in for testing the experiment harness
+        return override
     candidates = []
     if local := os.environ.get("LOCALAPPDATA"):
         candidates.append(Path(local) / "agy" / "bin" / "agy.exe")
