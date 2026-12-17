@@ -75,8 +75,12 @@ Per results folder:
 - `results.csv`: one row per round (model, time, tokens, quota before/after, outcome).
 - `<run-id>/`: the exact prompts, `agy_run.py`'s transcript and raw JSON, the reply, `score.json` / `triage.json`
   (reviews), `eval-N.txt` and `final/` (builds), `<probe>.probe.json` (probes).
-- `REPORT.md`: tables built by `summarize.py`, including each round's cost two ways: raw (before - after) and
-  settled (this round's before - the next round's before), because the after reading can be ~1 point low on Linux.
+- `REPORT.md`: tables built by `summarize.py`, including each round's cost (5h and weekly pools) two ways: raw
+  (before - after) and settled (this round's before - the next round's before), because the after reading can be
+  ~1 point low on Linux. `agy usage` sometimes returns an older snapshot: a before reading higher than an earlier
+  one in the same 5-hour window is flagged stale and not used (a pool reset or a gap over 30 min breaks the chain),
+  and the flags are listed at the end of the report. The triaged review score goes to `score-triaged.json`; `score.json`
+  keeps the automatic one.
 
 Claude then writes the narrative into `docs/field-notes.md` (what was learned, per-model verdicts, Claude's own
 token use from `scripts/claude_usage.py`) and updates the skill where a finding changes the playbook.
@@ -87,3 +91,9 @@ token use from `scripts/claude_usage.py`) and updates the skill where a finding 
 - The fixture is small (~350 lines); big-codebase behaviour (whole-file pulls, ~1M-token rounds) is in the
   field notes from real audits, not here.
 - Line-based auto-matching is a lower bound; the triage is what counts.
+- Each seeded bug has one anchor line. Models often report the *cause* (e.g. `__eq__` without `__hash__`) rather than
+  the use site, and a ±3 window next to another function picks up unrelated findings. A fixture v2 should give each
+  bug a cause anchor and a symptom anchor.
+- Suite 1 (`results/suite1/`, 2026-12-17) hit a ceiling in both phase 2 (14/14 runs found the same 13/14 bugs) and
+  phase 3 (6/6 builds 68/68 first round), so it can't rank the models on quality, only on cost and speed. Harder
+  fixtures (cross-file invariants, rules that interact, durability) are the next step; ideas in the PHASE2/3 notes.

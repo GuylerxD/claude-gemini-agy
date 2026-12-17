@@ -12,6 +12,53 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Experiment suite 1, whole suite: what 39 controlled rounds showed
+
+**Tried:** the full controlled suite in `experiments/`: an idle quota watch (phase 0), 16 agy behaviour probes
+(phase 1, 19 rounds), a seeded-bug review across 6 models (phase 2, 14 rounds), and a build from a precise design
+note across 4 models (phase 3, 6 builds). Each phase ran in its own fresh Claude session, the matrices headless in the
+background. Data tables: `experiments/results/suite1/REPORT.md` (made by `summarize.py`); narrative per phase in the
+three entries below and in `PHASE0-3-NOTES.md`.
+
+| Phase | Rounds | Gemini time | 5-hour pool | Weekly pool | Headline |
+|---|---|---|---|---|---|
+| 0 idle watch | 0 | - | 0 | 0 | 5h pool waits for its reset; readings flip between two values |
+| 1 probes | 19 | ~4 min | 2.0 (half of it one odd 1-pt step) | 1.25 | agy behaves as documented; gitignored files readable |
+| 2 review | 14 | ~28 min | 18.3 (Carbon 10.6) | 4.6 | every model found the same 13/14 bugs |
+| 3 build | 6 | ~5 min | 2.6 | 0.7 | every build 68/68 first round |
+| **Total** | **39** | **~40 min** | **22.95** | **6.49** | |
+
+**Learned:**
+- **Textbook bugs and precise specs are solved by the cheapest model.** Hydrogen Low found the same 13 of 14 seeded
+  bugs as Carbon High (0 false alarms, 0 decoys) for ~1/50 of the quota, and built the spec green first time for
+  a quarter of a point. On this kind of work, paying more bought slower answers, not better ones.
+- **Both scored phases hit a ceiling**, so the suite ranks the models on cost and speed but not on quality. Where they
+  did differ: Neon High found the most extra real issues (2 beyond the key's obvious one), Neon Medium wrote the most
+  tests. The fixtures need harder bugs (cross-file, rules that interact, durability) to separate the models.
+- **One blind spot shared by all:** a state file overwritten in place (a crash mid-write loses it) was missed by all
+  14 review rounds, Carbon included. Asking about crash safety by name is now in the skill.
+- **Cost follows output + thinking, not input.** Same ~16k input for every reviewer; output+thinking went ~8k ->
+  ~17k -> ~35k -> ~50k -> ~96k from Hydrogen Low to Carbon High, and Carbon costs ~4x Neon High per token.
+- **Claude's own checks mattered more than the model choice.** Triage corrected the auto-scorer (B07 credited 1/14 ->
+  14/14, B11 4/14 -> 0/14), and a free differential fuzz found a bug in Claude's *reference*, which all six Gemini
+  builds had right. Answer keys and references are drafts too.
+- **Quota readings need cleaning.** `agy usage` sometimes returns an older snapshot (98.94% kept coming back), the
+  reading right after a round can dip ~1 pt and come back, and one tiny round (143 output tokens) cost a flat 1.00 pt
+  on both pools that never came back. `summarize.py` now flags any "before" reading higher than an earlier one in
+  the same window as stale, costs rounds from consecutive "before" readings, and gives a combined cost where a round
+  has no clean reading of its own. Its totals match the hand-made tables of every phase.
+
+**Teamwork:** Gemini did all the reviewing and building; Claude designed the fixtures, ran the matrices, triaged
+218 findings, wrote the fuzz and cleaned the numbers. The suite cost under a quarter of one 5-hour window and ~6.5%
+of the weekly pool. The biggest single cost was one Carbon review that told us nothing new. Gemini quota at
+the end: 5h 77%, weekly 47% (this summary step used no Gemini rounds).
+
+**Claude side (summary step, at writing):** ~20 turns, context per turn 25k -> ~90k tokens, ~1.1M cache-read
+tokens, ~25k output tokens. Steps 2-5 together (step 1 wasn't measured): ~120 turns, ~7M cache-read tokens, ~90k
+output tokens. Fresh sessions kept every step under ~100k context.
+
+---
+
 ## 2026-12-17 · Experiment suite, phase 3: build from a precise design note, 4 models
 
 **Tried:** the same build brief (implement a ~40-line design note: split a bill exactly in cents, with half-up
