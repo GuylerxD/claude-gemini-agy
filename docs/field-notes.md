@@ -14,6 +14,46 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · A small measuring step: critique, build, two fix-ups
+
+**Tried:** the first build step of a plan in an existing desktop app (Python, no pytest: its own hidden check
+runner, which only Claude can run). The step adds bookkeeping only (why each automatic action happened, where,
+and what came of it), with no behavior change. The workflow: Claude design note -> Hydrogen High critique ->
+Claude decides -> Hydrogen Medium builds -> Claude measures (its own hidden acceptance script + the full check)
+-> Gemini fixes its own work in the same conversation.
+
+| Round | Model | Time | Gemini tokens in / out (cumulative per conversation) | Weekly / 5-hour pool left | Result |
+|---|---|---|---|---|---|
+| critique | hydrogen-high, plan | 109 s | 79,220 / 26,079 | 47.50 / 100.00 -> 46.50 / 97.99 | 7 must-fix + 3 suggestions, 0 false alarms; Claude took 7 + 2 and turned down 1 |
+| build | hydrogen-medium, accept-edits | 115 s | 94,740 / 25,914 | 46.50 / 97.99 -> 46.23 / 96.91 | ~300 lines in 8 files plus tests; caught a variable-name clash the design note had missed |
+| fix 1 | hydrogen-medium (same conversation) | 21 s | 103,617 / 30,163 | 46.18 / 96.71 -> 46.17 / 96.69 | substring matching -> word tokens; a prefix check moved first |
+| fix 2 | hydrogen-medium (same conversation) | 10 s | 108,848 / 30,513 | 46.17 / 96.69 -> 46.15 / 96.61 | one of its own tests reused a value that the app's repeat filter blocks |
+
+Whole step: ~1.4 pt weekly, ~3.4 pt of the 5-hour pool.
+
+**How it went:**
+- The critique was the most useful round. It found a stale 5-second cache that would have tagged events with the
+  wrong window, timers that would have been counted as "expired moments", an early-return path that skipped the
+  bookkeeping, and window-class names that needed normalizing. Every point was real.
+- The build was blind (print mode can't run anything) and still nearly right. Its own new test caught the one
+  real bug (a short keyword matched inside a longer class name) on Claude's first run. Claude found a second
+  case of the same kind by reading: short names matched as substrings would also hit game names.
+- Claude's hidden acceptance script (14 classifier cases plus wiring checks, kept outside the repo) passed
+  first time after fix 1.
+- Two failures were Claude's own process slips, not Gemini's: running an experiment directly in the worktree
+  left state files behind that later broke the check's sandbox copy, and a `pgrep -f "<cmd>"` wait loop matched
+  its own command line and never ended.
+
+**Learned:**
+- On a project without pytest, the cheapest feedback loop is: Gemini writes the tests too, Claude runs them and
+  pastes the exact failing lines back. Fix-up rounds cost ~0.1 pt each.
+- Fix-up rounds ran `accept-edits` on a tree holding Gemini's own uncommitted build. A WIP commit before each
+  fix-up keeps the "clean tree" rule and gives a diff per round.
+- Never wait on a background job with `pgrep -f` on part of its own command: wait on its output file or the
+  harness's finish notice.
+
+**Claude side (this step):** ~45 turns, context per turn grew from 27k to ~130k tokens, ~3M cache-read tokens.
+
 ## 2026-12-17 · A planning-only step: Gemini researches, Claude checks, two rounds
 
 **Tried:** no code at all. The goal was a feature plan for a private hobby project (a Python desktop app).

@@ -58,6 +58,8 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
    - read only the risky parts of the diff (core logic, and markup that JS depends on);
    - if every build passes every hidden test (a ceiling), diff it against your own reference on random inputs (a small differential fuzz). References are drafts too: in the controlled suite, the fuzz found a tie-break bug in Claude's reference that all six Gemini builds had right.
 5. **Fix-ups:** send the measured problems back into the same conversation and let Gemini fix them, then re-check.
+   Make a WIP commit before each fix-up round (keeps `accept-edits` on a clean tree and gives one diff per round).
+   Paste the exact failing check lines; on projects without pytest, a fix-up costs ~0.1 pt of the 5-hour pool.
 6. **Commit.** Write the round table (model, time, tokens, quota) and a per-model verdict into the project notes.
 7. **Start a fresh Claude session for each step.** Context length dominated Claude's cost: a step cost 3-4% of the 5-hour window fresh and 13-21% at about 200k context. Keep the design notes in files so a new session needs no history.
 
