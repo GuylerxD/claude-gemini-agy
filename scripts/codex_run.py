@@ -15,6 +15,10 @@ What it does:
   loaded, so nothing can run outside the sandbox. It never uses --dangerously-bypass-approvals-and-sandbox.
 - Reads this round's tokens, model, effort and the ChatGPT plan's rate limits (5-hour and weekly, % used) from
   Codex's session file; for a continued conversation only the new part counts.
+- Runs one Codex round at a time on this machine, across all Claude sessions: if another round is running, it
+  waits for it (--lock-wait, default 1800 s; 0 = give up at once). --no-lock skips this, only for parallel rounds
+  the user OKd, each in its own git worktree. The lock is an OS file lock (~/.cache/codex_run.lock, or
+  $CODEX_LOCK_FILE), separate from agy_run.py's, freed by the OS when a run ends or dies.
 - Appends prompt + reply to <log-dir>/<label>.md, a row to <log-dir>/usage.csv, and saves the raw JSONL events.
 - Prints the conversation id, time, tokens, limits and the reply.
 """
@@ -37,7 +41,78 @@ SANDBOX = {"plan": "read-only", "edit": "workspace-write"}
 TOKEN_KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
 
 
+class RoundLock:
+    """Only one Codex round at a time on this machine, across every Claude session (they don't see each other).
+
+    An OS file lock (flock on Linux, msvcrt on Windows) on byte 0 of the lock file: the OS frees it when the holding
+    process ends, even after a crash or kill, so there is never a stale lock to clean up. The holder writes who it
+    is (pid, project, label, model, start time) after byte 0, so a waiting run can say what it is waiting for."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.fd: int | None = None
+
+    @staticmethod
+    def _try_lock(fd: int) -> bool:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            return False
+
+    def holder(self) -> str:
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(1)
+                return f.read(500).decode("utf-8", "replace").strip() or "a run that hasn't said who it is yet"
+        except OSError:
+            return "unknown run"
+
+    def acquire(self, wait_secs: int, who: str) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+        deadline = time.monotonic() + wait_secs
+        told = False
+        while not self._try_lock(fd):
+            if time.monotonic() >= deadline:
+                os.close(fd)
+                sys.exit(f"another Codex round is still running ({self.holder()}); gave up after {wait_secs}s. "
+                         f"Run again later, or raise --lock-wait.")
+            if not told:
+                print(f"waiting for another Codex round to finish ({self.holder()}), up to {wait_secs}s ...",
+                      file=sys.stderr, flush=True)
+                told = True
+            time.sleep(2)
+        data = b"\n" + who.encode("utf-8")
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, data)
+        os.ftruncate(fd, len(data))
+        self.fd = fd
+
+    def release(self) -> None:
+        if self.fd is None:
+            return
+        try:
+            os.ftruncate(self.fd, 1)  # forget who held it; the next holder writes itself in
+        except OSError:
+            pass
+        os.close(self.fd)  # closing the file frees the OS lock
+        self.fd = None
+
+
+def lock_path() -> Path:
+    return Path(os.environ.get("CODEX_LOCK_FILE") or Path.home() / ".cache" / "codex_run.lock")
+
+
 def find_codex() -> str:
+    if override := os.environ.get("CODEX_BIN"):  # e.g. a stand-in for testing
+        return override
     candidates = [Path.home() / ".local" / "bin" / "codex"]
     if appdata := os.environ.get("APPDATA"):
         candidates.append(Path(appdata) / "npm" / "codex.cmd")
@@ -151,7 +226,13 @@ def main() -> None:
     p.add_argument("--timeout", default="900s", help="kill the run after this long (default 900s)")
     p.add_argument("--add-dir", action="append", default=[], help="extra writable folder in edit mode (repeatable)")
     p.add_argument("--no-label", action="store_true", help="don't add the label line")
+    p.add_argument("--lock-wait", type=int, default=1800,
+                   help="seconds to wait if another Codex round is running (default 1800; 0 = give up at once)")
+    p.add_argument("--no-lock", action="store_true",
+                   help="don't wait for other Codex rounds: only for parallel rounds the user OKd, each in its own worktree")
     a = p.parse_args()
+    if a.lock_wait < 0:
+        p.error("--lock-wait must be 0 or more seconds")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", a.label):
         p.error(f"invalid label {a.label!r}: use only letters, digits, '.', '_' or '-'")
     try:
@@ -200,21 +281,28 @@ def main() -> None:
     else:
         args = [codex, "exec", *ws, *opts, "-"]
 
-    before = session_lines(session_file(a.conversation))
-    t0 = time.time()
-    popen_kw: dict = {"start_new_session": True} if os.name != "nt" else {
-        "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
-    proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **popen_kw)
+    lock = RoundLock(lock_path())
+    if not a.no_lock:
+        lock.acquire(a.lock_wait, f"pid {os.getpid()}, {project} · {a.label}, {a.model or 'default model'}, "
+                                  f"started {dt.datetime.now().isoformat(timespec='seconds')}")
     try:
-        out_b, err_b = proc.communicate(input=prompt.encode("utf-8"), timeout=timeout_secs)
-    except subprocess.TimeoutExpired:
-        kill_tree(proc)
+        before = session_lines(session_file(a.conversation))
+        t0 = time.time()
+        popen_kw: dict = {"start_new_session": True} if os.name != "nt" else {
+            "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
+        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **popen_kw)
         try:
-            proc.communicate(timeout=30)
-        except Exception:
-            pass
-        sys.exit(f"codex timed out after {timeout_secs}s (stopped it and its child processes)")
-    secs = round(time.time() - t0)
+            out_b, err_b = proc.communicate(input=prompt.encode("utf-8"), timeout=timeout_secs)
+        except subprocess.TimeoutExpired:
+            kill_tree(proc)
+            try:
+                proc.communicate(timeout=30)
+            except Exception:
+                pass
+            sys.exit(f"codex timed out after {timeout_secs}s (stopped it and its child processes)")
+        secs = round(time.time() - t0)
+    finally:
+        lock.release()
 
     raw = out_b.decode("utf-8", "replace")
     (log_dir / f"{a.label}.last.jsonl").write_text(raw, encoding="utf-8")

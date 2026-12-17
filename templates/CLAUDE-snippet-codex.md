@@ -17,5 +17,5 @@ Run Codex through the helper: `python ~/.claude/codex/codex_run.py <label> --mod
 - GPT fixes its own work in the same conversation (`--conversation <id>`).
 - Never use `--dangerously-bypass-approvals-and-sandbox`. Use `--mode edit` only on a clean git tree.
 - If the 5-hour or weekly window is above ~90% used, or a run hits 429 or a usage-limit error, stop delegating to GPT and tell me.
-- Never run two Codex rounds at once.
+- Never run two Codex rounds at once (the helper enforces it across sessions; `--no-lock` only for parallel rounds I OK).
 - **Tell me** what you delegated, the model, effort and conversation id, and a short take on each round.

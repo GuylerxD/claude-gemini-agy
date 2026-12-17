@@ -75,6 +75,8 @@ python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edi
 - `--mode plan` runs Codex in its read-only sandbox; `--mode edit` in its workspace-write sandbox (edits inside the project and runs commands there, no network). Approvals are set to `never`, so anything the sandbox blocks fails instead of hanging. Exec-policy rules and the user's `config.toml` (MCP servers included) aren't loaded, so nothing runs outside the sandbox. It never bypasses the sandbox.
 - Reads this round's tokens (per round, also on a continued conversation), model, effort and the ChatGPT plan's limits (5-hour and weekly, **% used**) from Codex's session file.
 - On a timeout, stops Codex and everything it started.
+- Runs **one Codex round at a time per machine**, across Claude sessions, like `agy_run.py` (its own lock,
+  `~/.cache/codex_run.lock`). `--no-lock` is for parallel rounds you OK, each in its own git worktree.
 - Appends the prompt, reply, the commands Codex ran and the files it changed to `notes/codex/<label>.md`, and a row to `notes/codex/usage.csv`.
 - Prints the conversation id, model, effort, tokens, limits and the reply.
 
@@ -92,6 +94,7 @@ Install:
    - `skills/codex-gpt/` to `~/.claude/skills/codex-gpt/`
    - `scripts/codex_run.py` to `~/.claude/codex/codex_run.py`
 4. Optionally, add `templates/CLAUDE-snippet-codex.md` to `~/.claude/CLAUDE.md`.
+5. **Updating:** as with agy, recopy `skills/codex-gpt/` and `scripts/codex_run.py` after each `git pull`.
 
 Codex runs only inside a git repository (`codex exec` refuses otherwise), and `--mode edit` should only be used on a clean git tree.
 

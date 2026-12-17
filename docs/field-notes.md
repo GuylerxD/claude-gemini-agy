@@ -60,7 +60,12 @@ over the whole round, both quota readings included. A second run prints who hold
 saying what it waited for; `--lock-wait 0` gave up at once with exit 1; after `kill -9` of the holder the next run
 started straight away. Windows path not tested yet: check it on the first Windows round.
 
-**Note:** installed copies (`~/.claude/agy/agy_run.py`, `~/.claude/skills/gemini-agy/`) don't follow the repo;
+**Codex too:** `codex_run.py` got the same lock (its own file, `~/.cache/codex_run.lock`, so GPT and Gemini rounds
+don't block each other), plus `--no-lock` for parallel rounds the user OKs, each in its own worktree. Checked with a
+fake slow codex: overlap waits, `--lock-wait 0` exits 1, `--no-lock` runs alongside, and a killed helper frees the
+lock even while its Codex child is still running (the lock fd isn't inherited).
+
+**Note:** installed copies (`~/.claude/agy/`, `~/.claude/codex/`, `~/.claude/skills/`) don't follow the repo;
 recopy them after pulling, on each machine.
 
 ---
