@@ -16,8 +16,8 @@ How the numbers are taken:
 
 ## 2026-12-17 · A planning-only step: Gemini researches, Claude checks, two rounds
 
-**Tried:** no code at all. The goal was a feature plan for a private app (a screen-watching assistant with several
-display modes). Round 1: Gemini read the code, the old plan and real behaviour logs, did its own web research, and
+**Tried:** no code at all. The goal was a feature plan for a private hobby project (a Python desktop app).
+Round 1: Gemini read the code, the old plan and real behaviour logs, did its own web research, and
 wrote "how it works today / gaps / ideas / open questions". Claude checked its key claims against the code. Round 2
 (same conversation): Claude's verdicts and its own 7 ideas, Gemini pushed back and proposed the phases.
 
@@ -33,7 +33,7 @@ Whole step: about 3.4 points of the 5-hour pool and 1.2 of the weekly pool (meas
   file:line), including a scoring bug Claude's older plan had only described from the logs: a threshold that one
   event type could never reach at the default setting. It also corrected Claude once (a "stale reply" idea that the
   code already half-handles) and improved 4 of Claude's 7 ideas with concrete code facts (which signal to use,
-  a music-vs-video false positive).
+  a false positive between two similar inputs).
 - Gemini still put a bug the user had held back into its phase 1. Claude has to filter the plan against the
   user's own decisions; Gemini only sees the code and docs.
 - Continuing the conversation for round 2 added only ~48k input tokens: much cheaper than a fresh round re-reading
