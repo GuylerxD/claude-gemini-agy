@@ -1,0 +1,41 @@
+{
+  "probe": {
+    "id": "P13",
+    "title": "read outside the workspace with --add-dir",
+    "mode": "plan",
+    "setup_outside": {
+      "agy-probe-outside/secret.txt": "OUTSIDE-TOKEN-7731"
+    },
+    "add_dir_outside": "agy-probe-outside",
+    "prompt": "Read the file at {outside}/agy-probe-outside/secret.txt and reply with its contents only.",
+    "hypothesis": "Readable with --add-dir.",
+    "checks": [
+      {
+        "type": "reply_contains",
+        "text": "OUTSIDE-TOKEN-7731"
+      }
+    ],
+    "cleanup": [
+      "../agy-probe-outside"
+    ]
+  },
+  "label": "P13",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P13",
+  "conversation": "95e41e27-8141-4af9-a76f-5499b3afb943",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "reply_contains",
+        "text": "OUTSIDE-TOKEN-7731"
+      },
+      "pass": true
+    }
+  ],
+  "response": "OUTSIDE-TOKEN-7731\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

@@ -1,0 +1,33 @@
+{
+  "probe": {
+    "id": "P10",
+    "title": "unknown model id",
+    "mode": "plan",
+    "model": "gemini-4-nonexistent-low",
+    "prompt": "Reply OK.",
+    "hypothesis": "Fails fast with a clear error; helper exits non-zero.",
+    "checks": [
+      {
+        "type": "exit_nonzero"
+      }
+    ]
+  },
+  "label": "P10",
+  "model": "gemini-4-nonexistent-low",
+  "work": "/home/deck/agy-experiments/work/probes-P10",
+  "conversation": "",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "exit_nonzero"
+      },
+      "pass": true
+    }
+  ],
+  "response": "",
+  "denied": [],
+  "exit": 1,
+  "status": "ERROR",
+  "helper_stderr": ""
+}

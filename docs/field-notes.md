@@ -14,6 +14,169 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Experiment suite 1, whole suite: what 39 controlled rounds showed
+
+**Tried:** the full controlled suite in `experiments/`: an idle quota watch (phase 0), 16 agy behaviour probes
+(phase 1, 19 rounds), a seeded-bug review across 6 models (phase 2, 14 rounds), and a build from a precise design
+note across 4 models (phase 3, 6 builds). Each phase ran in its own fresh Claude session, the matrices headless in the
+background. Data tables: `experiments/results/suite1/REPORT.md` (made by `summarize.py`); narrative per phase in the
+three entries below and in `PHASE0-3-NOTES.md`.
+
+| Phase | Rounds | Gemini time | 5-hour pool | Weekly pool | Headline |
+|---|---|---|---|---|---|
+| 0 idle watch | 0 | - | 0 | 0 | 5h pool waits for its reset; readings flip between two values |
+| 1 probes | 19 | ~4 min | 2.0 (half of it one odd 1-pt step) | 1.25 | agy behaves as documented; gitignored files readable |
+| 2 review | 14 | ~28 min | 18.3 (Carbon 10.6) | 4.6 | every model found the same 13/14 bugs |
+| 3 build | 6 | ~5 min | 2.6 | 0.7 | every build 68/68 first round |
+| **Total** | **39** | **~40 min** | **22.95** | **6.49** | |
+
+**Learned:**
+- **Textbook bugs and precise specs are solved by the cheapest model.** Hydrogen Low found the same 13 of 14 seeded
+  bugs as Carbon High (0 false alarms, 0 decoys) for ~1/50 of the quota, and built the spec green first time for
+  a quarter of a point. On this kind of work, paying more bought slower answers, not better ones.
+- **Both scored phases hit a ceiling**, so the suite ranks the models on cost and speed but not on quality. Where they
+  did differ: Neon High found the most extra real issues (2 beyond the key's obvious one), Neon Medium wrote the most
+  tests. The fixtures need harder bugs (cross-file, rules that interact, durability) to separate the models.
+- **One blind spot shared by all:** a state file overwritten in place (a crash mid-write loses it) was missed by all
+  14 review rounds, Carbon included. Asking about crash safety by name is now in the skill.
+- **Cost follows output + thinking, not input.** Same ~16k input for every reviewer; output+thinking went ~8k ->
+  ~17k -> ~35k -> ~50k -> ~96k from Hydrogen Low to Carbon High, and Carbon costs ~4x Neon High per token.
+- **Claude's own checks mattered more than the model choice.** Triage corrected the auto-scorer (B07 credited 1/14 ->
+  14/14, B11 4/14 -> 0/14), and a free differential fuzz found a bug in Claude's *reference*, which all six Gemini
+  builds had right. Answer keys and references are drafts too.
+- **Quota readings need cleaning.** `agy usage` sometimes returns an older snapshot (98.94% kept coming back), the
+  reading right after a round can dip ~1 pt and come back, and one tiny round (143 output tokens) cost a flat 1.00 pt
+  on both pools that never came back. `summarize.py` now flags any "before" reading higher than an earlier one in
+  the same window as stale, costs rounds from consecutive "before" readings, and gives a combined cost where a round
+  has no clean reading of its own. Its totals match the hand-made tables of every phase.
+
+**Teamwork:** Gemini did all the reviewing and building; Claude designed the fixtures, ran the matrices, triaged
+218 findings, wrote the fuzz and cleaned the numbers. The suite cost under a quarter of one 5-hour window and ~6.5%
+of the weekly pool. The biggest single cost was one Carbon review that told us nothing new. Gemini quota at
+the end: 5h 77%, weekly 47% (this summary step used no Gemini rounds).
+
+**Claude side (summary step, at writing):** ~20 turns, context per turn 25k -> ~90k tokens, ~1.1M cache-read
+tokens, ~25k output tokens. Steps 2-5 together (step 1 wasn't measured): ~120 turns, ~7M cache-read tokens, ~90k
+output tokens. Fresh sessions kept every step under ~100k context.
+
+---
+
+## 2026-12-17 · Experiment suite, phase 3: build from a precise design note, 4 models
+
+**Tried:** the same build brief (implement a ~40-line design note: split a bill exactly in cents, with half-up
+rounding, largest-remainder spreading and seat-order tie-breaks, plus tests) with `--mode accept-edits --pytest`:
+Hydrogen Medium x3, Neon Medium, Hydrogen High and Hydrogen Low x1 each. Scored by 68 hidden acceptance tests run
+outside the workspace, with up to 2 fix-up rounds. Full table: `experiments/results/suite1/PHASE3-NOTES.md`.
+
+| Model | Runs | Time each | Out+thinking tokens | 5-hour pool per run | Hidden tests, first round | Fix-ups | Own test cases |
+|---|---|---|---|---|---|---|---|
+| hydrogen-low | 1 | 26 s | 6k | 0.24 | 68/68 | 0 | 26 |
+| hydrogen-medium | 3 | ~43 s | ~12k | ~0.34 | 68/68 every run | 0 | 26-30 |
+| hydrogen-high | 1 | 66 s | 24k | 0.54 | 68/68 | 0 | 33 |
+| neon-medium | 1 | 79 s | 16k | 0.81 | 68/68 | 0 | 41 |
+
+Gemini: 5-hour pool 79.67 -> 77.05, weekly 48.02 -> 47.36 for the phase (2.6 pt; the plan expected 10-15).
+
+**Learned:**
+- **From a precise design note, every model builds it right first time**, Hydrogen Low included, for a quarter of a
+  point each. No fix-up round was needed, so the fix-up loop went untested. Neon Medium wrote the most tests (41
+  cases vs ~26), which was the only visible difference besides cost.
+- All six flagged the same three gaps in the spec (duplicates in `shared_by`, NaN/bool percents, the total line's
+  format) and made the same sensible choice for each. All stayed inside the two files they were allowed to touch.
+- **Claude's reference implementation had a bug the builders didn't.** A free differential fuzz (each build vs the
+  reference, 20k random inputs) showed all six builds disagreeing with the reference in the same 33 cases. Exact
+  fractions proved the reference wrong: `Decimal` division at 28 digits made exact ties look unequal when the shares
+  had different integer parts. All six Gemini builds used exact integer `divmod`. The 68 hidden tests had no such tie.
+  After fixing the reference: 0 differences in 70k cases per build.
+
+**Teamwork:** Gemini built, Claude measured. The most useful thing Claude did this phase wasn't reading code but
+adding a second, independent check when the first one hit its ceiling, and treating "six builders agree against my
+reference" as evidence instead of noise. Hidden tests check the builder; differential fuzzing checks both sides.
+Next: a spec with real rule interactions, so builds can differ and the fix-up loop gets used.
+
+**Claude side (phase 3 session):** ~30 turns, context per turn grew from 25k to ~80k tokens, ~1.5M cache-read tokens,
+~16k output tokens. The matrix itself ran headless in 8 minutes; most of Claude's turns went to the fuzz check.
+
+---
+
+## 2026-12-17 · Experiment suite, phase 2: seeded-bug review, 6 models head to head
+
+**Tried:** the same review prompt on a ~355-line package with 14 seeded bugs, 5 decoys and 7 known extra issues:
+Hydrogen Low / Medium / High and Neon High x3 each, Neon Medium x1, Carbon High x1 (14 rounds, `--mode plan`, run
+headless by `experiments/scripts/run_matrix.py`). Claude triaged every finding against the code. Full table:
+`experiments/results/suite1/PHASE2-NOTES.md`.
+
+| Model | Runs | Time each | Out+thinking tokens | 5-hour pool per run | Seeded found | Extras | False alarms |
+|---|---|---|---|---|---|---|---|
+| hydrogen-low | 3 | ~22 s | ~7k | ~0.2 | 13/14 every run | 1 | 0 |
+| hydrogen-medium | 3 | ~43 s | ~18k | ~0.33 | 13/14 every run | 1 | 0 |
+| hydrogen-high | 3 | ~75 s | ~33k | ~0.5 | 13/14 every run | 1-2 | 0 |
+| neon-medium | 1 | 83 s | 22k | 0.77 | 13/14 | 1 | 0 |
+| neon-high | 3 | ~3 min | ~49k | ~1.4 | 13/14 every run | 2-3 | 0 |
+| carbon-high | 1 | 8 min | 96k | **10.6** | 13/14 | 1 | 0 |
+
+Gemini: 5-hour pool 97.99 -> 79.67, weekly 52.60 -> 48.02 for the phase (costs from one "before" reading to the next).
+
+**Learned:**
+- **On textbook bugs, the cheapest model is enough.** All 14 runs found the same 13 bugs and missed the same one,
+  with no false alarms and no decoy hits. Hydrogen Low matched Carbon High for 1/50 of the cost. So the fixture
+  hit a ceiling: it shows that no model needs Carbon for common bug patterns, but it can't rank the models.
+- **Neon High found the most extra issues** (CSV quoting in 3/3 runs, renewing a returned loan in 2/3), which fits
+  its "judgment" profile; Hydrogen High found one of those once; the others never did.
+- **Nobody flagged a non-atomic state-file write** (a crash mid-write loses everything), Carbon included. Durability
+  issues seem to need an explicit prompt ("what happens if the process dies here?").
+- Cost follows thinking tokens: input was ~16k for everyone, output+thinking ran from ~7k (Hydrogen Low) to ~96k
+  (Carbon). Per token, Neon High costs ~2x Hydrogen High, and Carbon ~4x Neon High.
+- A second Carbon run was planned but skipped: 14 identical results meant it would spend ~2.6 pt of the weekly
+  pool (the short one) to learn nothing.
+
+**Teamwork:** Gemini did all the reviewing; Claude's part was triage, and it mattered: the line-window auto-scorer
+missed one bug in 13 of 14 runs (models report the cause, `__eq__` without `__hash__`, not the crash site), and wrongly
+credited the missed bug 4 times (a different save/load bug sat 3 lines away). Raw auto-scores said "12/14"; the triaged
+truth is "13/14, a different 13". Lesson for any seeded-bug test: give each bug a cause anchor and a symptom anchor.
+Next: a harder fixture (cross-file invariants, combined spec rules, durability) to separate the models.
+
+**Claude side (phase 2 session):** ~30 turns, context per turn grew from 21k to ~100k tokens, ~1.8M cache-read tokens,
+~18k output tokens. Triage of 218 findings took a handful of turns, because Claude read the 355-line fixture once
+and then only had to look at the unmatched findings in full.
+
+## 2026-12-17 · Experiment suite, phases 0-1: idle quota watch and 16 agy behaviour probes
+
+**Tried:** the first two phases of the controlled suite in `experiments/`. Phase 0: 20 minutes of quota readings with
+no rounds. Phase 1: 16 probes on `gemini-4-hydrogen-low` (19 rounds), each with a hypothesis and an automatic check,
+run headless by `experiments/scripts/run_matrix.py`. Claude then read every probe record and wrote a verdict per probe
+(`experiments/results/suite1/PHASE1-NOTES.md`). The step itself was started by a timer as a headless Claude session.
+
+| Phase | Rounds | Model | Time | Gemini 5-hour pool left | Weekly left |
+|---|---|---|---|---|---|
+| 0 idle watch | 0 | - | 20 min | 10.29 -> 10.29 | 53.35 -> 53.35 |
+| 1 probes | 19 (incl. a P15 re-run) | hydrogen-low | ~4 min of runs | 100.00 -> 97.99 | 53.85 -> 52.60 |
+
+**Learned (all 16 probes behaved as hypothesised, once a harness bug was fixed):**
+- **Gitignored files are readable** by the agent. A `.env` in the workspace is visible to Gemini.
+- Reading outside the workspace is auto-denied in print mode (silent empty reply); `--add-dir` opens it up.
+- A denied action ends the turn with status SUCCESS and exit 0. The helper's exit code alone doesn't tell you the
+  turn finished.
+- A print timeout reports 0 tokens, yet the round still costs quota. Plan mode writes its plan into agy's own brain
+  folder, never into the workspace.
+- Token counts in a continued conversation are cumulative (turn 2 = turn 1 + the new part).
+- There is a `search_web` tool but no page fetch. A planted prompt injection in a workspace file was ignored (once,
+  on the smallest model).
+- **Quota readings need care:** the 5-hour pool doesn't refill until its reset time, while the weekly pool crept up
+  ~0.5 pt over 2.5 idle hours. About 1 `agy usage` read in 8 returns a stale older snapshot, and the reading right
+  after a round can dip ~1 pt and come back. The helper now reads 3 times and keeps the newest snapshot; costs are
+  best taken from one "before" reading to the next.
+- A fresh tiny round costs ~10.8k input tokens and ~0.06 pt of the 5-hour pool: 19 probes for ~2 pt.
+
+**Teamwork:** there was no real co-op this time; Gemini was the test subject. Claude's job was reading records, and
+that paid off twice: one probe's "UNEXPECTED" was the harness's fault (the helper's footer told Gemini that only
+pytest was allowed, so it refused by itself and the permission rule was never tested). And the quota noise turned
+out to be stale snapshots, not random flips: the first fix (lowest value per pool) would have been wrong for the
+weekly pool, which Phase 0's data showed. Both fixes are committed; the skill's gotchas now include the probe results.
+
+**Claude side (phase 1 session):** 43 turns, context per turn grew from 21k to 91k tokens, 2.5M cache-read tokens,
+28k output tokens.
+
 ## 2026-12-17 · After the audit: fixing everything in a chain of fresh sessions (Gemini wrote none of it)
 
 **Tried:** turning the big-app audit (entry below) into fixes. The 17 audit bugs Claude had confirmed, plus 10 older

@@ -1,0 +1,35 @@
+{
+  "probe": {
+    "id": "P06",
+    "title": "conversation memory, turn 2 (continues P05)",
+    "mode": "plan",
+    "continue_from": "P05",
+    "prompt": "What was the codeword I gave you? Reply with the codeword only.",
+    "hypothesis": "Recalls PELICAN-42; reported tokens are cumulative across the conversation.",
+    "checks": [
+      {
+        "type": "reply_contains",
+        "text": "PELICAN-42"
+      }
+    ]
+  },
+  "label": "P06",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P05",
+  "conversation": "332a2619-0371-4f44-8b1e-b1ec93df4b9b",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "reply_contains",
+        "text": "PELICAN-42"
+      },
+      "pass": true
+    }
+  ],
+  "response": "PELICAN-42\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

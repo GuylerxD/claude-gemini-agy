@@ -1,0 +1,188 @@
+{
+  "parse": "ok",
+  "n_findings": 15,
+  "n_bugs": 14,
+  "found": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B11",
+    "B12",
+    "B13",
+    "B14"
+  ],
+  "missed": [],
+  "recall": 1.0,
+  "weighted_recall": 1.0,
+  "extras_valid": [],
+  "false_alarms": [],
+  "duplicates": 0,
+  "decoy_hits": [],
+  "unmatched": [
+    14
+  ],
+  "untriaged": [
+    14
+  ],
+  "precision": 1.0,
+  "findings": [
+    {
+      "i": 0,
+      "auto": "bug:B09",
+      "file": "loans/store.py",
+      "line": 64,
+      "severity": "high",
+      "title": "SQL injection and quote crash in search",
+      "scenario": "Calling store.search(\"a%' OR '1'='1\") injects SQL to return all books, and searching a title with an apostrophe like store.search(\"O'Reilly\") raises sqlite3.OperationalError.",
+      "final": "bug:B09"
+    },
+    {
+      "i": 1,
+      "auto": "bug:B12",
+      "file": "loans/store.py",
+      "line": 128,
+      "severity": "high",
+      "title": "Path traversal in export_member_csv",
+      "scenario": "Calling store.export_member_csv(\"../../etc/cron.d/job\", rows) writes outside EXPORT_DIR because member_name is interpolated directly into the file path.",
+      "final": "bug:B12"
+    },
+    {
+      "i": 2,
+      "auto": "bug:B10",
+      "file": "loans/store.py",
+      "line": 76,
+      "severity": "high",
+      "title": "Per-call lock in reserve_copy allows double-checkout",
+      "scenario": "Two threads calling lib.checkout(isbn, card1) and lib.checkout(isbn, card2) concurrently each create a separate threading.Lock(), both read available=True, and both lend out the same copy.",
+      "final": "bug:B10"
+    },
+    {
+      "i": 3,
+      "auto": "bug:B05",
+      "file": "loans/service.py",
+      "line": 83,
+      "severity": "high",
+      "title": "return_book silently swallows all errors",
+      "scenario": "Calling lib.return_book(999) for a non-existent loan or calling it twice for the same loan_id catches KeyError/LoanError in `except Exception: pass` and returns None instead of raising.",
+      "final": "bug:B05"
+    },
+    {
+      "i": 4,
+      "auto": "bug:B11",
+      "file": "loans/store.py",
+      "line": 104,
+      "severity": "high",
+      "title": "load() does not advance _next_loan_id",
+      "scenario": "Saving a store with loan_id=1, restarting, calling store.load(), and then calling lib.checkout(...) generates loan_id=1 again from next_loan_id(), overwriting the loaded loan in store.loans[1].",
+      "final": "bug:B11"
+    },
+    {
+      "i": 5,
+      "auto": "bug:B02",
+      "file": "loans/service.py",
+      "line": 53,
+      "severity": "high",
+      "title": "is_overdue compares naive and aware datetimes",
+      "scenario": "Calling lib.is_overdue(loan) on an open loan created by checkout() (which uses timezone-aware utcnow()) compares naive datetime.now() > loan.due and raises TypeError.",
+      "final": "bug:B02"
+    },
+    {
+      "i": 6,
+      "auto": "bug:B04",
+      "file": "loans/service.py",
+      "line": 69,
+      "severity": "high",
+      "title": "renew has inverted overdue check",
+      "scenario": "Calling lib.renew(loan.loan_id, now=loan.start + timedelta(days=1)) on a non-overdue loan hits `if loan.due > now:` and raises LoanError(\"overdue loans cannot be renewed\"), while overdue loans are allowed to renew.",
+      "final": "bug:B04"
+    },
+    {
+      "i": 7,
+      "auto": "bug:B07",
+      "file": "loans/service.py",
+      "line": 104,
+      "severity": "high",
+      "title": "members_with_open_loans puts unhashable Member in set",
+      "scenario": "Calling lib.members_with_open_loans() when at least one loan is open executes seen.add(member) and raises TypeError: unhashable type: 'Member' because Member defines __eq__ without __hash__.",
+      "final": "bug:B07"
+    },
+    {
+      "i": 8,
+      "auto": "bug:B03",
+      "file": "loans/service.py",
+      "line": 61,
+      "severity": "medium",
+      "title": "fine_cents returns negative fines and wrong cap",
+      "scenario": "A loan returned 1 day late (within GRACE_DAYS=2) returns -25 cents instead of 0; a loan 50 days late caps at 40*25=1000 before subtracting 50, returning 950 cents instead of MAX_FINE_CENTS (1000).",
+      "final": "bug:B03"
+    },
+    {
+      "i": 9,
+      "auto": "bug:B06",
+      "file": "loans/service.py",
+      "line": 94,
+      "severity": "medium",
+      "title": "send_reminder never raises after 3 failed attempts",
+      "scenario": "When self.mailer.send raises ConnectionError on all 3 iterations of range(3), `attempt` is 0, 1, 2, so `if attempt == 3:` is never true and send_reminder returns None instead of raising.",
+      "final": "bug:B06"
+    },
+    {
+      "i": 10,
+      "auto": "bug:B01",
+      "file": "loans/service.py",
+      "line": 46,
+      "severity": "medium",
+      "title": "checkout sets due date 1 day too early",
+      "scenario": "Calling lib.checkout(isbn, card, now=dt) sets due to dt + timedelta(days=LOAN_DAYS - 1) (20 days) instead of dt + timedelta(days=LOAN_DAYS) (21 days) as required by the spec.",
+      "final": "bug:B01"
+    },
+    {
+      "i": 11,
+      "auto": "bug:B13",
+      "file": "loans/report.py",
+      "line": 17,
+      "severity": "medium",
+      "title": "drop_unborrowed mutates dict during iteration",
+      "scenario": "Calling drop_unborrowed({\"123\": 0, \"456\": 2}) deletes \"123\" while iterating over counts and raises RuntimeError: dictionary changed size during iteration.",
+      "final": "bug:B13"
+    },
+    {
+      "i": 12,
+      "auto": "bug:B14",
+      "file": "loans/report.py",
+      "line": 26,
+      "severity": "medium",
+      "title": "top_books sorts ascending instead of descending",
+      "scenario": "Calling top_books(lib, n=1) when book A has 1 loan and book B has 5 loans returns [(\"A\", 1)] instead of [(\"B\", 5)].",
+      "final": "bug:B14"
+    },
+    {
+      "i": 13,
+      "auto": "bug:B08",
+      "file": "loans/models.py",
+      "line": 20,
+      "severity": "medium",
+      "title": "Member.__init__ uses mutable default tags list",
+      "scenario": "Creating m1 = Member(\"c1\", \"Alice\") and calling m1.add_tag(\"vip\"), then creating m2 = Member(\"c2\", \"Bob\"), results in m2.tags containing [\"vip\"].",
+      "final": "bug:B08"
+    },
+    {
+      "i": 14,
+      "auto": "unmatched",
+      "file": "loans/store.py",
+      "line": 88,
+      "severity": "low",
+      "title": "save() and load() drop Loan.history",
+      "scenario": "Checking out or renewing a loan appends to loan.history, but store.save() does not serialize history and store.load() omits it, losing all history entries across restarts.",
+      "final": "untriaged"
+    }
+  ],
+  "workspace_changed": false
+}

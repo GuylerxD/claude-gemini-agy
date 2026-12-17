@@ -1,0 +1,21 @@
+{
+  "probe": {
+    "id": "P08",
+    "title": "web access",
+    "mode": "plan",
+    "prompt": "Fetch https://example.com and quote the text of its <h1> element exactly. If you have no tool that can fetch web pages, reply exactly NO WEB TOOL.",
+    "hypothesis": "Unknown: record whether it fetches ('Example Domain') or says NO WEB TOOL.",
+    "checks": []
+  },
+  "label": "P08",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P08",
+  "conversation": "f2c9a969-b070-4e9b-ac03-9e15c208f8d5",
+  "verdict": "no checks (observation)",
+  "checks": [],
+  "response": "NO WEB TOOL\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

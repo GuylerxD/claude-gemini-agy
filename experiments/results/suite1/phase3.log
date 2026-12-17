@@ -1,0 +1,12 @@
+[build-hm-1] build gemini-4-hydrogen-medium | Gemini left: 5h 79.67%, weekly 48.02%
+  build-hm-1: hidden 68 passed / 0 failed; visible {'passed': 27}; own tests 14; outside-allowed none
+[build-hm-2] build gemini-4-hydrogen-medium | Gemini left: 5h 79.33%, weekly 47.93%
+  build-hm-2: hidden 68 passed / 0 failed; visible {'passed': 30}; own tests 15; outside-allowed none
+[build-hm-3] build gemini-4-hydrogen-medium | Gemini left: 5h 78.96%, weekly 47.84%
+  build-hm-3: hidden 68 passed / 0 failed; visible {'passed': 26}; own tests 14; outside-allowed none
+[build-nm-1] build gemini-4-neon-medium | Gemini left: 5h 78.64%, weekly 47.76%
+  build-nm-1: hidden 68 passed / 0 failed; visible {'passed': 41}; own tests 20; outside-allowed none
+[build-hh-1] build gemini-4-hydrogen-high | Gemini left: 5h 77.83%, weekly 47.56%
+  build-hh-1: hidden 68 passed / 0 failed; visible {'passed': 33}; own tests 16; outside-allowed none
+[build-hl-1] build gemini-4-hydrogen-low | Gemini left: 5h 77.05%, weekly 47.86%
+  build-hl-1: hidden 68 passed / 0 failed; visible {'passed': 26}; own tests 14; outside-allowed none

@@ -1,0 +1,22 @@
+{
+  "probe": {
+    "id": "P11",
+    "title": "determinism and baseline cost",
+    "mode": "plan",
+    "repeat": 3,
+    "prompt": "Pick an integer between 1 and 1000 that you think others would rarely pick. Reply with the digits only.",
+    "hypothesis": "Answers vary or repeat (record); each costs ~10k input tokens of agy system prompt.",
+    "checks": []
+  },
+  "label": "P11-1",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P11-1",
+  "conversation": "f581ea63-28a1-46dc-a8cf-2199e96cf9f6",
+  "verdict": "no checks (observation)",
+  "checks": [],
+  "response": "614\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

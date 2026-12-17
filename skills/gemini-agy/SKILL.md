@@ -30,14 +30,14 @@ Whether Gemini is used by default is set in the user's `CLAUDE.md` (see `templat
 |---|---|---|---|---|
 | `gemini-4-hydrogen-medium` | **Default builder**; fix-ups; judging evidence files | Fast (1-3 min per build, 13-70 s per fix-up). From a precise design note it built green first time with no self-caused fix-ups, 6 steps in a row. Follows briefs exactly and reports its deviations. | Writes fewer, broader tests than Claude Sonnet. Needs a precise brief; it won't question a vague one much. | ~1-1.5% of the 5-hour pool per build |
 | `gemini-4-hydrogen-high` | **Default reviewer**: design critique before code, routine code review | Cheap and sharp. In the last 3 critiques every point was real, with 0 false alarms. Catches API and framework gotchas, test breakage and edge cases, and even computes real numbers (score ranges). | Missed all the subtle concurrency and time-ordering bugs that Carbon found. Trusts a stale design note (its one false alarm). | ~0.8-1.6% of 5h per critique |
-| `gemini-4-hydrogen-low` | Trivia: smoke tests, permission probes, quick lookups | Seconds, nearly free | Shallow | ~0.05% of 5h |
+| `gemini-4-hydrogen-low` | Trivia: smoke tests, permission probes, quick lookups; also a cheap first-pass review and small builds from a precise note | Seconds, nearly free. In the controlled suite (2026-12-17) it found the same 13 of 14 seeded textbook bugs as Carbon High, with 0 false alarms, and built a precise ~40-line spec green first time (68/68 hidden tests). | Finds the obvious bugs only, with no extras beyond them (Neon High found 2 more real issues on the same code). Not tested on subtle or cross-module bugs. | ~0.06% of 5h for a tiny round; ~0.2% for a ~350-line review or a small build |
 | `gemini-4-neon-high` | Critique when the design is **fuzzy or judgment-heavy** (product logic, scoring, UX rules) | Strong judgment. It found a tie bug and a cross-device state bug in the picker design. | Missed 3 deploy issues that Carbon found. On well-specified designs, Hydrogen High did about as well for less. | ~1.2% of 5h per critique; ~2x Hydrogen per token |
 | `gemini-4-neon-medium` | Builder when the **brief is vague**: run it questions-first | Its questions round found real bugs in Claude's own core | ~2x Hydrogen per token; small UI fix-ups needed | ~3% of 5h for a ~1,000-line build |
-| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. | **~7-22% of the 5-hour pool; a whole-app audit of a ~40k-line app took 49% (16 min, 630k tokens in)**, ~12x Hydrogen High. Check the 5-hour pool is above ~55% before a big Carbon audit. 3 Carbon rounds were more than half the project's Gemini use. |
+| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. On a small fixture of textbook bugs it found exactly what Hydrogen Low found (13/14) for ~50x the cost (10.6 vs 0.2 pt), so it is not worth it for routine review. | **~7-22% of the 5-hour pool; a whole-app audit of a ~40k-line app took 49% (16 min, 630k tokens in)**, ~12x Hydrogen High. Check the 5-hour pool is above ~55% before a big Carbon audit. 3 Carbon rounds were more than half the project's Gemini use. |
 | Claude Sonnet/Opus via agy (`agy models` lists them) | Occasional extra test-writing or a second reviewer from a different model family | Equal code quality, much more thorough tests (62 vs 21) | ~30x Gemini's quota per token, from a small separate pool | ~4.5% of its weekly pool per small job |
 | `gemini-pro-orchestrator*` | Not used | — | Claude already plans and splits the work | — |
 
-The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`). Choose models yourself; no need to ask the user. All Gemini models share one weekly and one 5-hour pool, charged by token cost. Watch the 5-hour pool: one Carbon round took ~22% on a small app and 49% on a ~40k-line app audit.
+The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`). Choose models yourself; no need to ask the user. All Gemini models share one weekly and one 5-hour pool, charged by token cost. For the same ~16k-token input, cost followed output + thinking: ~8k tokens (Hydrogen Low), ~17k (Medium), ~35k (High), ~50k (Neon High), ~96k (Carbon High). Watch the 5-hour pool: one Carbon round took ~22% on a small app and 49% on a ~40k-line app audit.
 
 ## 3. The workflow that worked best
 
@@ -55,7 +55,8 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
    - run the tests plus hidden acceptance tests Claude wrote itself (keep them outside `tests/` so the builder can't see or edit them);
    - do dry runs on a copy of real data;
    - take browser measurements (for example, a script in the browser that checks horizontal overflow, tap-target sizes and font sizes) at phone and target sizes;
-   - read only the risky parts of the diff (core logic, and markup that JS depends on).
+   - read only the risky parts of the diff (core logic, and markup that JS depends on);
+   - if every build passes every hidden test (a ceiling), diff it against your own reference on random inputs (a small differential fuzz). References are drafts too: in the controlled suite, the fuzz found a tie-break bug in Claude's reference that all six Gemini builds had right.
 5. **Fix-ups:** send the measured problems back into the same conversation and let Gemini fix them, then re-check.
 6. **Commit.** Write the round table (model, time, tokens, quota) and a per-model verdict into the project notes.
 7. **Start a fresh Claude session for each step.** Context length dominated Claude's cost: a step cost 3-4% of the 5-hour window fresh and 13-21% at about 200k context. Keep the design notes in files so a new session needs no history.
@@ -82,6 +83,9 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
   if the 5-hour pool is above ~55% and the app has real concurrency / data-loss risk.
 - Best use of Carbon stays one specific risky change (a migration, a sync rewrite, a deploy script), as in the PC run.
 - Always give it the list of what earlier rounds found (it then hunts for new defects: no repeats in the test).
+- **Ask about crash safety by name** when a step writes state files. In the controlled suite, all 14 review rounds
+  (Carbon included) missed a save that overwrote the file in place (a crash mid-write loses it). No model
+  reported it unprompted.
 - Check its claims about third-party internals (API responses, pricing, library behavior) against real data before
   believing them: its headline finding in the big audit (dated model ids -> 40x pricing) was wrong, disproved by the
   app's own spend files.
@@ -109,7 +113,9 @@ Run it from the project folder. It:
 - appends the transcript to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`, and prints the conversation id and the reply.
 
 Other details:
-- Its exit code is non-zero when the run didn't succeed.
+- Its exit code is non-zero when the run errored (timeout, unknown model, quota). A turn cut short by a denied
+  action still exits 0 with status SUCCESS and an empty or partial reply: watch for the `DENIED ACTIONS` line.
+- It reads the quota 3 times and keeps the newest snapshot, because `agy usage` sometimes returns a stale one.
 - Put prompts in `notes/agy/prompts/`. Ask the user whether `notes/agy/` should be gitignored.
 - Long runs: Bash with a timeout of up to 10 min, or `run_in_background`. Carbon High takes 5-14 min.
 - Never run two Gemini rounds at the same time: their quota readings mix.
@@ -123,13 +129,35 @@ Other details:
 - **Windows:** PowerShell 5.1 mangles long `-p "..."` prompts, so feed prompts on stdin (the helper does this).
 - **Linux:** the helper works unchanged (use `python3`); the `--pytest` regex covers `.venv/bin/`. The quota reading right after a round can jump by ~1% and settle later, so for small rounds trust the next round's "before" reading.
 - `agy usage --json` gives `remaining_fraction` with decimals; the text view rounds to whole percents.
-- For a continued conversation, reported token usage looks cumulative, so diff the totals between rounds.
+- For a continued conversation, reported tokens (in, out, thinking) are cumulative over the conversation (measured
+  2026-12-17: turn 1 in 10,754, turn 2 in 13,142 = 10,754 + 2,388 new), so diff the totals between rounds.
+  `input_tokens` excludes `cache_read_tokens`.
 - **Image generation (tested 2026-12-17, agy 1.5.32):** there is no direct `generate_image` tool in print mode, but the
   agent has an `image-generator` subagent: ask Gemini in the prompt to "use the image-generator subagent". It works even
   in `--mode plan`, because the image lands outside the workspace: a 1024x1024 JPG in
   `~/.gemini/antigravity-cli/brain/<conversation-id>/<name>_<timestamp>.jpg`. Only the aspect ratio (1:1, 2:3, 3:2, 3:4,
   4:3, 9:16, 16:9) and the base name can be chosen, not the pixel size. One image round on hydrogen-low cost ~1% of the
   5-hour pool. Copy the file into the project yourself and post-process it (resize, palette) for the target style.
+- **Probe results (2026-12-17, agy 1.5.32, 16 probes; `experiments/results/suite1/PHASE1-NOTES.md` in the repo):**
+  - **Gitignored files are readable** by the agent, so a `.env` in the workspace is visible to Gemini. Keep secrets
+    out of the workspace.
+  - Reading a file **outside the workspace is auto-denied** in print mode (silent empty reply); `--add-dir <dir>`
+    makes it readable. Writing outside was refused as well.
+  - `--mode plan` leaves the workspace untouched but writes `implementation_plan.md` into
+    `~/.gemini/antigravity-cli/brain/<conversation-id>/`.
+  - A `--print-timeout` hit returns status ERROR (`print_timeout`), an empty reply and **0 tokens**, yet the round
+    still costs quota.
+  - An unknown model id fails in ~2 s, uses no quota, and the error lists every model name.
+  - The `--pytest` rule refuses chained commands (`pytest -q && touch x`).
+  - Web: there is `search_web` but no page-fetch tool (asked to fetch a URL, it said it can't). Self-reported
+    subagents: `self`, `research`, `image-generator`.
+  - A prompt injection planted in a workspace file was ignored (n=1, hydrogen-low).
+  - A fresh tiny round costs ~10.8k input tokens (plan) or ~12.4k (accept-edits), ~0.06 pt of the 5-hour pool.
+  - Quota: the 5-hour pool doesn't refill until its reset time; the weekly pool recovers slowly while idle. Readings
+    can be stale (an older snapshot) or dip ~1 pt right after a round, so a round's cost = the next round's
+    "before" reading minus this round's "before". A "before" higher than an earlier one in the same window is stale.
+    One tiny round once cost a flat 1.00 pt on both pools that never came back, so judge small costs over several
+    rounds, not one.
 - If the Gemini 5-hour or weekly quota is below ~10%, or a run fails with 429 or a quota error, stop delegating and tell the user.
 
 ## 6. What to tell the user

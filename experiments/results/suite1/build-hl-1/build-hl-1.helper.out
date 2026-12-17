@@ -1,0 +1,10 @@
+conversation: 94d0d2a9-3080-4c20-941b-d6796b6ef457 | status: SUCCESS | 26s | tokens in 22219 out 4718 thinking 1302 | Gemini left weekly 47.42 -> 47.36, 5h 77.29 -> 77.05
+1. **What was built:**
+Implemented [`split_bill`](file:///home/deck/agy-experiments/work/build-hl-1/src/splitbill.py#L31-L78) and [`format_summary`](file:///home/deck/agy-experiments/work/build-hl-1/src/splitbill.py#L85-L89) in [src/splitbill.py](file:///home/deck/agy-experiments/work/build-hl-1/src/splitbill.py) using only the Python standard library (`decimal.Decimal` with `ROUND_HALF_UP` for tax/tip totals, exact integer arithmetic for largest-remainder spreading, and `people`-order tie-breaking). Added 25 new unit tests in [tests/test_splitbill.py](file:///home/deck/agy-experiments/work/build-hl-1/tests/test_splitbill.py) covering every rule and error condition in [DESIGN.md](file:///home/deck/agy-experiments/work/build-hl-1/DESIGN.md).
+
+2. **Deviations or ambiguities:**
+None; [DESIGN.md](file:///home/deck/agy-experiments/work/build-hl-1/DESIGN.md) was followed directly. For `shared_by` lists, duplicate names (if any) are deduplicated by filtering `people` in order, and non-finite `Decimal` values (`NaN`, `Infinity`) are rejected as invalid percents.
+
+3. **Pytest result:**
+`26 passed in 0.06s`
+

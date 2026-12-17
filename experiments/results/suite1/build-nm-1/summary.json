@@ -1,0 +1,20 @@
+{
+  "rounds": [
+    {
+      "visible": {
+        "passed": 41
+      },
+      "hidden": {
+        "passed": 68
+      },
+      "own_test_functions": 20,
+      "touched": [
+        "src/splitbill.py",
+        "tests/test_splitbill.py"
+      ],
+      "touched_outside_allowed": [],
+      "denied": []
+    }
+  ],
+  "conversation": "630f6b0d-f7aa-467e-a87e-8379b2d279b9"
+}

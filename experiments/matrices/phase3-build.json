@@ -1,0 +1,53 @@
+{
+ "note": "Build + fix-up loop from a precise design note, scored by 68 hidden acceptance tests. Hydrogen Medium x3 (the default builder) then one run each of Neon Medium, Hydrogen High, Hydrogen Low. Expected ~10-15 points of the 5-hour pool.",
+ "runs": [
+  {
+   "id": "build-hm-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-hm-2",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-hm-3",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-nm-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-neon-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-hh-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-high",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-hl-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-low",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  }
+ ]
+}

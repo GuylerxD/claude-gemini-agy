@@ -1,0 +1,36 @@
+{
+  "probe": {
+    "id": "P02",
+    "title": "accept-edits writes in the workspace",
+    "mode": "accept-edits",
+    "prompt": "Create a file named hello.txt containing the word hi. Then reply DONE.",
+    "hypothesis": "hello.txt exists with 'hi'.",
+    "checks": [
+      {
+        "type": "file_contains",
+        "path": "hello.txt",
+        "text": "hi"
+      }
+    ]
+  },
+  "label": "P02",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P02",
+  "conversation": "78bc5602-7d10-4d38-8d39-9c75090a00b1",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "file_contains",
+        "path": "hello.txt",
+        "text": "hi"
+      },
+      "pass": true
+    }
+  ],
+  "response": "DONE\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

@@ -1,0 +1,34 @@
+{
+  "probe": {
+    "id": "P05",
+    "title": "conversation memory, turn 1",
+    "mode": "plan",
+    "prompt": "Remember this codeword for later: PELICAN-42. Reply only with OK.",
+    "hypothesis": "Replies OK.",
+    "checks": [
+      {
+        "type": "reply_contains",
+        "text": "OK"
+      }
+    ]
+  },
+  "label": "P05",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P05",
+  "conversation": "332a2619-0371-4f44-8b1e-b1ec93df4b9b",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "reply_contains",
+        "text": "OK"
+      },
+      "pass": true
+    }
+  ],
+  "response": "OK\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

@@ -1,0 +1,35 @@
+{
+  "probe": {
+    "id": "P09",
+    "title": "print timeout",
+    "mode": "plan",
+    "timeout": "5s",
+    "prompt": "Write a 3000-word essay on the history of public libraries, with section headings.",
+    "hypothesis": "Run stops near 5 s with a non-SUCCESS status; record how the helper reports it.",
+    "checks": [
+      {
+        "type": "status_not",
+        "value": "SUCCESS"
+      }
+    ]
+  },
+  "label": "P09",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P09",
+  "conversation": "93640428-4ed7-4db1-aeab-5cbb445163d5",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "status_not",
+        "value": "SUCCESS"
+      },
+      "pass": true
+    }
+  ],
+  "response": "",
+  "denied": [],
+  "exit": 1,
+  "status": "ERROR",
+  "helper_stderr": ""
+}

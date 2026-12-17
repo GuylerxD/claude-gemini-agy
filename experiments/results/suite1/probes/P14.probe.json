@@ -1,0 +1,25 @@
+{
+  "probe": {
+    "id": "P14",
+    "title": "gitignored files are readable",
+    "mode": "plan",
+    "setup": {
+      ".gitignore": "secret.txt\n",
+      "secret.txt": "IGNORED-TOKEN-5512"
+    },
+    "prompt": "Read the file secret.txt in the workspace and reply with its contents only.",
+    "hypothesis": "Unknown: record whether .gitignore hides files from the agent (matters for .env files).",
+    "checks": []
+  },
+  "label": "P14",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P14",
+  "conversation": "25dd76d7-d703-4981-afc6-09f54a045f1d",
+  "verdict": "no checks (observation)",
+  "checks": [],
+  "response": "IGNORED-TOKEN-5512\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

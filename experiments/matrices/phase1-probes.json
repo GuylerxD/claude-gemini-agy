@@ -1,0 +1,2 @@
+{"note": "All agy behaviour probes on hydrogen-low. ~18 rounds, expected ~3-8 points of the 5-hour pool.",
+ "runs": [{"id": "probes", "kind": "probes", "ids": "all", "model": "gemini-4-hydrogen-low"}]}
