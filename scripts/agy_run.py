@@ -16,6 +16,10 @@ What it does:
   Because pytest executes project code (tests, conftest.py), this is not a sandbox; use it only on projects you trust,
   with a clean git tree.
 - Reads the Gemini quota (weekly / 5-hour, with decimals) before and after the round.
+- Runs one round at a time on this machine, across all Claude sessions: if another round is running, it waits for
+  it to finish (--lock-wait, default 1800 s; 0 = give up at once), so rounds never overlap and quota readings stay
+  clean. The lock is an OS file lock (~/.cache/agy_run.lock, or $AGY_LOCK_FILE), freed by the OS when a run ends
+  or dies, so it can't go stale.
 - Appends prompt + reply to <log-dir>/<label>.md, a row to <log-dir>/usage.csv, and saves the raw JSON.
 - Prints the conversation id, time, tokens, quota change and the reply.
 """
@@ -40,6 +44,75 @@ FOOTER = (
     "\n\n---\nRules for this run: shell commands are denied{extra}. A denied command ends your turn with no "
     "output, so do not try any. Read files by their path; the files you need are named above."
 )
+
+
+class RoundLock:
+    """Only one agy round at a time on this machine, across every Claude session (they don't see each other).
+
+    An OS file lock (flock on Linux, msvcrt on Windows) on byte 0 of the lock file: the OS frees it when the holding
+    process ends, even after a crash or kill, so there is never a stale lock to clean up. The holder writes who it
+    is (pid, project, label, model, start time) after byte 0, so a waiting run can say what it is waiting for."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.fd: int | None = None
+
+    @staticmethod
+    def _try_lock(fd: int) -> bool:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            return False
+
+    def holder(self) -> str:
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(1)
+                return f.read(500).decode("utf-8", "replace").strip() or "a run that hasn't said who it is yet"
+        except OSError:
+            return "unknown run"
+
+    def acquire(self, wait_secs: int, who: str) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+        deadline = time.monotonic() + wait_secs
+        told = False
+        while not self._try_lock(fd):
+            if time.monotonic() >= deadline:
+                os.close(fd)
+                sys.exit(f"another agy round is still running ({self.holder()}); gave up after {wait_secs}s. "
+                         f"Run again later, or raise --lock-wait.")
+            if not told:
+                print(f"waiting for another agy round to finish ({self.holder()}), up to {wait_secs}s ...",
+                      file=sys.stderr, flush=True)
+                told = True
+            time.sleep(2)
+        data = b"\n" + who.encode("utf-8")
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, data)
+        os.ftruncate(fd, len(data))
+        self.fd = fd
+
+    def release(self) -> None:
+        if self.fd is None:
+            return
+        try:
+            os.ftruncate(self.fd, 1)  # forget who held it; the next holder writes itself in
+        except OSError:
+            pass
+        os.close(self.fd)  # closing the file frees the OS lock
+        self.fd = None
+
+
+def lock_path() -> Path:
+    return Path(os.environ.get("AGY_LOCK_FILE") or Path.home() / ".cache" / "agy_run.lock")
 
 
 def find_agy() -> str:
@@ -112,7 +185,11 @@ def main() -> None:
     p.add_argument("--add-dir", action="append", default=[], help="extra folder for agy (repeatable)")
     p.add_argument("--no-label", action="store_true", help="don't add the label line")
     p.add_argument("--no-footer", action="store_true", help="don't add the shell-commands footer")
+    p.add_argument("--lock-wait", type=int, default=1800,
+                   help="seconds to wait if another agy round is running (default 1800; 0 = give up at once)")
     a = p.parse_args()
+    if a.lock_wait < 0:
+        p.error("--lock-wait must be 0 or more seconds")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", a.label):
         p.error(f"invalid label {a.label!r}: use only letters, digits, '.', '_' or '-'")
     try:
@@ -143,19 +220,26 @@ def main() -> None:
     log_dir = Path(a.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    q0 = quota(agy)
-    t0 = time.time()
-    try:
-        proc = subprocess.run(
-            args,
-            input=prompt.encode("utf-8"),
-            capture_output=True,
-            timeout=timeout_secs + 60,
-        )
-    except subprocess.TimeoutExpired:
-        sys.exit(f"agy timed out after {timeout_secs + 60}s")
-    secs = round(time.time() - t0)
-    q1 = quota(agy)
+    lock = RoundLock(lock_path())
+    who = (f"pid {os.getpid()}, {project} · {a.label}, {a.model}, "
+           f"started {dt.datetime.now().isoformat(timespec='seconds')}")
+    lock.acquire(a.lock_wait, who)
+    try:  # hold the lock over both quota readings too, so another round can't muddle them
+        q0 = quota(agy)
+        t0 = time.time()
+        try:
+            proc = subprocess.run(
+                args,
+                input=prompt.encode("utf-8"),
+                capture_output=True,
+                timeout=timeout_secs + 60,
+            )
+        except subprocess.TimeoutExpired:
+            sys.exit(f"agy timed out after {timeout_secs + 60}s")
+        secs = round(time.time() - t0)
+        q1 = quota(agy)
+    finally:
+        lock.release()
 
     raw = proc.stdout.decode("utf-8", "replace")
     (log_dir / f"{a.label}.last.json").write_text(raw, encoding="utf-8")

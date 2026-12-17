@@ -122,6 +122,8 @@ Run it from the project folder. It:
 - adds the "shell commands are denied" footer;
 - with `--pytest`, uses a regex permission rule to limit which command runs to `.venv/(Scripts|bin)/python -m pytest <plain args>`. Because pytest executes project code (tests, `conftest.py`), this is not a sandbox; use it only on projects you trust, with a clean git tree;
 - reads the Gemini quota before and after (2 decimals);
+- holds a machine-wide lock over the whole round, quota readings included, so rounds from different Claude sessions
+  (e.g. a headless `claude -p` step session and an interactive one) never overlap;
 - appends the transcript to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`, and prints the conversation id and the reply.
 
 Other details:
@@ -130,7 +132,12 @@ Other details:
 - It reads the quota 3 times and keeps the newest snapshot, because `agy usage` sometimes returns a stale one.
 - Put prompts in `notes/agy/prompts/`. Ask the user whether `notes/agy/` should be gitignored.
 - Long runs: Bash with a timeout of up to 10 min, or `run_in_background`. Carbon High takes 5-14 min.
-- Never run two Gemini rounds at the same time: their quota readings mix.
+- Never run two Gemini rounds at the same time: their quota readings mix. The helper enforces this across sessions
+  (since 2026-12-17): a second run prints `waiting for another agy round to finish (pid ..., <project> · <label>, ...)`
+  and starts when the first ends. Don't kill the other session's round; wait, or pass `--lock-wait 0` to give up at
+  once and do something else. The wait (up to 30 min by default) counts against a Bash timeout, so run rounds with
+  `run_in_background` when another session may be busy. Lock file: `~/.cache/agy_run.lock` (`$AGY_LOCK_FILE` to
+  move it); it frees itself when a run ends or dies. Linux tested; the Windows path (msvcrt) is untested.
 - Tell the user each round's label, model and conversation id. Users can watch in `agy --hub` (http://localhost:4400), which shows headless conversations as chats.
 
 ## 5. agy gotchas (agy 1.5.32)

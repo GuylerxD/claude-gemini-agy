@@ -35,4 +35,4 @@ I pay for both Claude and Gemini, so **use Gemini on every project by default**,
 - Use `--mode accept-edits` only on a clean git tree.
 - Treat Gemini's output as a draft; test it.
 - If Gemini's quota is below ~10%, or a run hits 429, stop delegating and tell me.
-- Never run two Gemini rounds at once.
+- Never run two Gemini rounds at once (the helper enforces it across sessions; a waiting run says so).
