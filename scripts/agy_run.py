@@ -58,21 +58,26 @@ def find_agy() -> str:
     sys.exit("agy not found (looked in %LOCALAPPDATA%\\agy\\bin, ~/.local/bin and PATH)")
 
 
-def quota(agy: str) -> dict[str, float]:
-    """Remaining fraction per bucket id, e.g. {'gemini-weekly': 0.85, 'gemini-5h': 0.93, '3p-weekly': ...}."""
-    try:
-        proc = subprocess.run([agy, "usage", "--json"], capture_output=True, timeout=60)
-        if proc.returncode != 0:
-            raise RuntimeError(f"exit {proc.returncode}")
-        data = json.loads(proc.stdout.decode("utf-8", "replace"))
-        return {
-            b["id"]: float(b["remaining_fraction"])
-            for g in data["command"]["data"]["groups"]
-            for b in g["buckets"]
-        }
-    except Exception as exc:
-        print(f"warning: could not read agy quota ({exc})", file=sys.stderr)
-        return {}
+def quota(agy: str, reads: int = 3) -> dict[str, float]:
+    """Remaining fraction per bucket id, e.g. {'gemini-weekly': 0.85, 'gemini-5h': 0.93, '3p-weekly': ...}.
+
+    `agy usage` now and then returns a stale, older reading (more quota left than is true; seen in about
+    1 read in 8 on agy 1.5.32). Stale values are always higher, so take the lowest of `reads` readings
+    per bucket."""
+    best: dict[str, float] = {}
+    for _ in range(max(1, reads)):
+        try:
+            proc = subprocess.run([agy, "usage", "--json"], capture_output=True, timeout=60)
+            if proc.returncode != 0:
+                raise RuntimeError(f"exit {proc.returncode}")
+            data = json.loads(proc.stdout.decode("utf-8", "replace"))
+            for g in data["command"]["data"]["groups"]:
+                for b in g["buckets"]:
+                    v = float(b["remaining_fraction"])
+                    best[b["id"]] = min(v, best.get(b["id"], v))
+        except Exception as exc:
+            print(f"warning: could not read agy quota ({exc})", file=sys.stderr)
+    return best
 
 
 def parse_timeout(raw: str) -> int:

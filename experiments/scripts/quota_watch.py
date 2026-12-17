@@ -33,7 +33,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     end, last, keys = time.time() + a.minutes * 60, None, None
     while time.time() < end:
-        q = mod.quota(agy)
+        q = mod.quota(agy, reads=1)  # raw single reads: this script exists to see the noise
         if keys is None and q:
             keys = sorted(q)
             if not out.exists():
