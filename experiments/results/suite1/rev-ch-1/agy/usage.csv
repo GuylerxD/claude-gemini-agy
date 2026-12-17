@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-17T12:47:04,rev-ch-1,gemini-4-carbon-high,plan,0,476,SUCCESS,f8a8e839-a999-415f-ad75-9c51cf50a3bf,16264,49444,46718,10287,50.66,48.02,90.22,79.67

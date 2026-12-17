@@ -12,6 +12,47 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Experiment suite, phase 2: seeded-bug review, 6 models head to head
+
+**Tried:** the same review prompt on a ~355-line package with 14 seeded bugs, 5 decoys and 7 known extra issues:
+Hydrogen Low / Medium / High and Neon High x3 each, Neon Medium x1, Carbon High x1 (14 rounds, `--mode plan`, run
+headless by `experiments/scripts/run_matrix.py`). Claude triaged every finding against the code. Full table:
+`experiments/results/suite1/PHASE2-NOTES.md`.
+
+| Model | Runs | Time each | Out+thinking tokens | 5-hour pool per run | Seeded found | Extras | False alarms |
+|---|---|---|---|---|---|---|---|
+| hydrogen-low | 3 | ~22 s | ~7k | ~0.2 | 13/14 every run | 1 | 0 |
+| hydrogen-medium | 3 | ~43 s | ~18k | ~0.33 | 13/14 every run | 1 | 0 |
+| hydrogen-high | 3 | ~75 s | ~33k | ~0.5 | 13/14 every run | 1-2 | 0 |
+| neon-medium | 1 | 83 s | 22k | 0.77 | 13/14 | 1 | 0 |
+| neon-high | 3 | ~3 min | ~49k | ~1.4 | 13/14 every run | 2-3 | 0 |
+| carbon-high | 1 | 8 min | 96k | **10.6** | 13/14 | 1 | 0 |
+
+Gemini: 5-hour pool 97.99 -> 79.67, weekly 52.60 -> 48.02 for the phase (costs from one "before" reading to the next).
+
+**Learned:**
+- **On textbook bugs, the cheapest model is enough.** All 14 runs found the same 13 bugs and missed the same one,
+  with no false alarms and no decoy hits. Hydrogen Low matched Carbon High for 1/50 of the cost. So the fixture
+  hit a ceiling: it shows that no model needs Carbon for common bug patterns, but it can't rank the models.
+- **Neon High found the most extra issues** (CSV quoting in 3/3 runs, renewing a returned loan in 2/3), which fits
+  its "judgment" profile; Hydrogen High found one of those once; the others never did.
+- **Nobody flagged a non-atomic state-file write** (a crash mid-write loses everything), Carbon included. Durability
+  issues seem to need an explicit prompt ("what happens if the process dies here?").
+- Cost follows thinking tokens: input was ~16k for everyone, output+thinking ran from ~7k (Hydrogen Low) to ~96k
+  (Carbon). Per token, Neon High costs ~2x Hydrogen High, and Carbon ~4x Neon High.
+- A second Carbon run was planned but skipped: 14 identical results meant it would spend ~2.6 pt of the weekly
+  pool (the short one) to learn nothing.
+
+**Teamwork:** Gemini did all the reviewing; Claude's part was triage, and it mattered: the line-window auto-scorer
+missed one bug in 13 of 14 runs (models report the cause, `__eq__` without `__hash__`, not the crash site), and wrongly
+credited the missed bug 4 times (a different save/load bug sat 3 lines away). Raw auto-scores said "12/14"; the triaged
+truth is "13/14, a different 13". Lesson for any seeded-bug test: give each bug a cause anchor and a symptom anchor.
+Next: a harder fixture (cross-file invariants, combined spec rules, durability) to separate the models.
+
+**Claude side (phase 2 session):** ~30 turns, context per turn grew from 21k to ~100k tokens, ~1.8M cache-read tokens,
+~18k output tokens. Triage of 218 findings took a handful of turns, because Claude read the 355-line fixture once
+and then only had to look at the unmatched findings in full.
+
 ## 2026-12-17 · Experiment suite, phases 0-1: idle quota watch and 16 agy behaviour probes
 
 **Tried:** the first two phases of the controlled suite in `experiments/`. Phase 0: 20 minutes of quota readings with

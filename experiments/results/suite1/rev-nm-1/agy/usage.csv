@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-17T12:38:14,rev-nm-1,gemini-4-neon-medium,plan,0,83,SUCCESS,5371ae11-048d-4558-9e1e-e9d37d1f25c1,15935,12049,9882,10292,50.85,50.66,90.99,90.22

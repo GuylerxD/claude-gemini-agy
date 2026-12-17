@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-17T12:23:29,rev-nh-1,gemini-4-neon-high,plan,0,182,SUCCESS,fa5c8d20-54cd-4d0f-b0bb-e8711827de1c,15988,25985,23215,10285,52.70,52.11,97.38,96.02

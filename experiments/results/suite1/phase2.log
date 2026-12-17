@@ -1,0 +1,28 @@
+[rev-hl-1] review gemini-4-hydrogen-low | Gemini left: 5h 97.99%, weekly 52.60%
+  rev-hl-1: found 12/14 seeded, 3 to triage, 0 decoy hits, 15 findings
+[rev-hm-1] review gemini-4-hydrogen-medium | Gemini left: 5h 97.78%, weekly 52.55%
+  rev-hm-1: found 12/14 seeded, 3 to triage, 0 decoy hits, 15 findings
+[rev-hh-1] review gemini-4-hydrogen-high | Gemini left: 5h 97.48%, weekly 52.47%
+  rev-hh-1: found 13/14 seeded, 2 to triage, 0 decoy hits, 16 findings
+[rev-nh-1] review gemini-4-neon-high | Gemini left: 5h 97.48%, weekly 52.47%
+  rev-nh-1: found 12/14 seeded, 3 to triage, 0 decoy hits, 16 findings
+[rev-hm-2] review gemini-4-hydrogen-medium | Gemini left: 5h 96.02%, weekly 52.11%
+  rev-hm-2: found 12/14 seeded, 3 to triage, 0 decoy hits, 15 findings
+[rev-hh-2] review gemini-4-hydrogen-high | Gemini left: 5h 95.68%, weekly 52.02%
+  rev-hh-2: found 12/14 seeded, 3 to triage, 0 decoy hits, 16 findings
+[rev-nh-2] review gemini-4-neon-high | Gemini left: 5h 95.24%, weekly 51.91%
+  rev-nh-2: found 12/14 seeded, 3 to triage, 0 decoy hits, 17 findings
+[rev-hl-2] review gemini-4-hydrogen-low | Gemini left: 5h 93.69%, weekly 51.52%
+  rev-hl-2: found 14/14 seeded, 1 to triage, 0 decoy hits, 15 findings
+[rev-hh-3] review gemini-4-hydrogen-high | Gemini left: 5h 93.07%, weekly 51.70%
+  rev-hh-3: found 12/14 seeded, 3 to triage, 0 decoy hits, 17 findings
+[rev-nh-3] review gemini-4-neon-high | Gemini left: 5h 92.91%, weekly 51.33%
+  rev-nh-3: found 12/14 seeded, 3 to triage, 0 decoy hits, 17 findings
+[rev-hl-3] review gemini-4-hydrogen-low | Gemini left: 5h 91.53%, weekly 50.98%
+  rev-hl-3: found 12/14 seeded, 2 to triage, 0 decoy hits, 14 findings
+[rev-hm-3] review gemini-4-hydrogen-medium | Gemini left: 5h 90.92%, weekly 51.70%
+  rev-hm-3: found 13/14 seeded, 2 to triage, 0 decoy hits, 15 findings
+[rev-nm-1] review gemini-4-neon-medium | Gemini left: 5h 90.99%, weekly 50.85%
+  rev-nm-1: found 13/14 seeded, 2 to triage, 0 decoy hits, 15 findings
+[rev-ch-1] review gemini-4-carbon-high | Gemini left: 5h 90.22%, weekly 50.66%
+  rev-ch-1: found 12/14 seeded, 3 to triage, 0 decoy hits, 15 findings

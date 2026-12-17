@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-17T12:36:31,rev-hm-3,gemini-4-hydrogen-medium,plan,0,46,SUCCESS,e1cfc00c-7c37-4c83-bc2c-518fddf5da09,16435,10957,8857,10991,50.94,50.85,91.35,90.99
