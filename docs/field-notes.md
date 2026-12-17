@@ -42,6 +42,14 @@ match `agy_run.py`, and ran six tiny rounds in a scratch git repo with a one-lin
   from 0% to 1% used: too coarse to price one small round, so the numbers will mean more on real work.
 - Asked its model, it says "GPT-6"; the session file has the real ID (`gpt-6.3-astra`), which the helper logs.
 
+**First real round: GPT reviews the helper.** Astra 6.3, high effort, plan mode, asked for at most 8 real defects
+in `codex_run.py`: 147 s, 637k tokens in (600k cached; it re-read files several times), 3.5k out, **4% of the
+5-hour window and 1% of the weekly**. All 8 points were worth fixing: Claude confirmed 4 by testing (an id like
+`--help` slipping through as a flag, cumulative tokens on resume, resume dropping `-C`, rule-based escape from the
+sandbox), and fixed and re-tested all 8 except the Windows timeout and the retry-error path, which couldn't be
+forced here. Take: a sharp, cheap-in-time reviewer, but on Plus a high-effort review of a whole file is a real
+share of the 5-hour window, so give it only the files it needs.
+
 **Not tested yet:** a real project step, Windows, the other models (Sol, Terra, Luna), efforts above high, and how
 fast real work drains Plus.
 
