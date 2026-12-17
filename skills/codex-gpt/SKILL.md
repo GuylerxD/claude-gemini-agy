@@ -79,8 +79,14 @@ Other details:
 - On a timeout it stops Codex and everything Codex started.
 - Put prompts in `notes/codex/prompts/`. Ask the user whether `notes/` should be gitignored.
 - Don't run two Codex rounds at the same time unless the user OKs it (then give each its own git worktree), and
-  never a Codex and an agy round at once if you're reading either's limits: readings get muddled. Other Claude
-  sessions may be running rounds too; the rule isn't enforced across sessions.
+  never a Codex and an agy round at once if you're reading either's limits: readings get muddled.
+- The helper enforces one Codex round at a time per machine, across Claude sessions (since 2026-12-17): a second
+  run prints `waiting for another Codex round to finish (pid ..., <project> · <label>, ...)` and starts when the
+  first ends (`--lock-wait`, default 1800 s; `0` = give up at once). Don't kill the other session's round. The wait
+  counts against a Bash timeout, so run rounds with `run_in_background` when another session may be busy. For
+  parallel rounds the user OKd (each in its own worktree), pass `--no-lock`. Lock file `~/.cache/codex_run.lock`
+  (`$CODEX_LOCK_FILE`), separate from agy's, so a Codex round never blocks an agy round. It frees itself when a
+  run ends or dies. Linux tested; the Windows path (msvcrt) is untested.
 - After merging an agent's branch, test in the checkout the user runs, not only in the agent's worktree (an engine
   re-import that only the worktree had done once hid a broken level).
 - Tell the user each round's label, model, effort and conversation id.
