@@ -14,6 +14,38 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · A planning-only step: Gemini researches, Claude checks, two rounds
+
+**Tried:** no code at all. The goal was a feature plan for a private hobby project (a Python desktop app).
+Round 1: Gemini read the code, the old plan and real behaviour logs, did its own web research, and
+wrote "how it works today / gaps / ideas / open questions". Claude checked its key claims against the code. Round 2
+(same conversation): Claude's verdicts and its own 7 ideas, Gemini pushed back and proposed the phases.
+
+| Round | Model | Time | Gemini tokens in / out / thinking | 5-hour pool left | Result |
+|---|---|---|---|---|---|
+| research | hydrogen-high, plan, `--add-dir` for logs | 133 s | 270k / 20k / 12k | 77.4 -> 75.3 | 12 gaps, all checked claims true |
+| bounce | hydrogen-high, plan, same conversation | 54 s | +48k / +9k / +6k (cumulative 318k) | 74.4 -> 74.6 (stale) | verdicts on 7 ideas, 7 phases, 8 user questions |
+
+Whole step: about 3.4 points of the 5-hour pool and 1.2 of the weekly pool (measured as the gap between the first and the last "before" readings).
+
+**Learned:**
+- Hydrogen High is a good research partner for planning. Every claim Claude checked held up (5 of 5, with
+  file:line), including a scoring bug Claude's older plan had only described from the logs: a threshold that one
+  event type could never reach at the default setting. It also corrected Claude once (a "stale reply" idea that the
+  code already half-handles) and improved 4 of Claude's 7 ideas with concrete code facts (which signal to use,
+  a false positive between two similar inputs).
+- Gemini still put a bug the user had held back into its phase 1. Claude has to filter the plan against the
+  user's own decisions; Gemini only sees the code and docs.
+- Continuing the conversation for round 2 added only ~48k input tokens: much cheaper than a fresh round re-reading
+  the files (270k). Fine within one feature; still start a fresh conversation for the next feature.
+- `--add-dir` worked to give it gitignored logs that live outside the worktree.
+- Carbon was skipped on purpose: the riskiest piece gets its own critique when it is built.
+
+**Claude side:** 36 turns, context grew from 36k to 112k tokens per turn, 2.8M cache-read tokens, 25k output.
+Claude's part: reading the brief's files list, 5 spot-checks, writing the plan. Gemini did the bulk reading.
+
+---
+
 ## 2026-12-17 · Helper: one agy round at a time across sessions
 
 **Why:** the GPT day below showed the "never two rounds at once" rule lives only inside each Claude session, so
