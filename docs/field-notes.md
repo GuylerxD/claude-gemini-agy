@@ -14,6 +14,75 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · GPT on real work: a small 3D game built mostly by GPT, plus a web-app review
+
+**Tried:** the first full day of GPT as a working teammate, no Gemini installed on this machine (so these are
+GPT-only numbers; the lessons at the end are the ones that carry over to Gemini).
+- **A small 3D game** (Godot 4, low-poly, Blender models): Claude wrote the design, the core movement and combat,
+  and short briefs; GPT did nearly all the building after that: Blender model scripts (player, enemies, 8 props,
+  a hand), enemy and menu code, a cutscene system, 30 sounds made by a synth script. 17 rounds, all
+  `gpt-6.3-astra`. From round 6 on, **two GPT agents ran at the same time**, each in its own git worktree and
+  branch ("art" and "code"), each continuing its own Codex conversation; Claude checked and merged.
+- **A ~1,000-test web dashboard:** one high-effort review round with the code plus 14 screenshots (12 desktop pages,
+  2 phone), then two edit rounds that built the visual and speed fixes Claude accepted.
+
+| Rounds (game) | Effort, mode | Time each | Tokens in per round (98% cached) | 5-hour window used |
+|---|---|---|---|---|
+| 3 reviews: design, screenshots, story | high / medium, plan | 35-82 s | 14k-58k | 5% → 6% |
+| 14 builds and 1 fix-up | medium (fix-up low), edit | 1-6 min | 166k → 3.7M | 6% → **93%** in about 2 hours |
+
+Weekly window: 1% → 14% for the game, 18% by the end of the day.
+
+**How it went:**
+- **Quality was high from short briefs.** 15 build rounds needed one GPT fix-up (a selected menu button turned
+  solid yellow and hid its icon) and one one-line camera change by Claude. Claude checked with the tests plus one
+  combined pose/contact sheet per round instead of reading every file, which kept Claude's own usage down.
+- **It checks its own visual work** when it can run the tool: in edit mode it ran Blender, rendered previews,
+  looked at them and fixed what it saw. It also ranked its own weakest sounds (neither model can listen to audio,
+  so the user judges those).
+- **The web review was worth it:** 5 real bugs Claude confirmed in the code (a CSS rule that overrode `hidden`
+  everywhere, background tabs polling a server every 20 s, an unescaped name, a delete endpoint accepting any
+  file, a page reloading itself to refresh 3 boxes), plus layout points from the screenshots.
+
+**Learned:**
+- **On ChatGPT Plus, input tokens drain the 5-hour window, cached or not.** About 14.5M tokens in (98% cached) and
+  only 81k out took the window from 6% to 93%: roughly **6 points per million tokens in**. Review rounds that read
+  little cost almost nothing (3 rounds, ~2 points).
+- **Long conversations make every round dearer.** Each build round re-sends the whole conversation on every tool
+  call, so tokens per round grew with conversation length and task size: the code agent's first build read 0.6M,
+  its 7th read 3.7M (about 20 points by itself). Continuing one conversation per agent all day was the main cost.
+  Better: a fresh conversation per feature, with the shared spec in files; continue a conversation only for
+  that feature's fix-ups.
+- **Two agents in parallel worktrees worked:** no merge conflicts, because they shared one spec file (joint and
+  material names both agents follow) and touched separate folders. It doesn't add capacity (same plan), and the
+  limit readings of parallel rounds get mixed, so judge cost over the batch. `notes/codex/usage.csv` needs
+  `merge=union` in `.gitattributes` when branches merge.
+- **Test in the checkout the user runs, after the merge.** The code agent's tests passed in its own worktree, but
+  the user's copy fell through the floor: the engine only registers new scripts after a re-import, which the
+  worktree had done and main hadn't. The launcher now re-imports when scripts change.
+- **Sandbox inside a sandbox:** Flatpak Blender failed to start inside Codex's sandbox ("Unable to allocate
+  instance id"). Opening just `--add-dir /run/user/1000/.flatpak --add-dir ~/.var/app/org.blender.Blender`
+  fixed it, without turning the sandbox off.
+- **Several Claude sessions can start rounds at once.** The "never two rounds at once" rule lives in each session,
+  so another session's rounds still overlapped (three at once at one point). A shared lock file in the helper
+  would enforce it.
+- The 90%-used stop rule worked: Claude stopped delegating at 93%, and the 5-hour window reset about 2 hours
+  later.
+- Harmless Codex messages seen on resumed rounds: `failed to record rollout items: thread ... not found` and
+  "Untrusted project-local configuration is disabled" (the helper skips project config on purpose).
+
+**What carries over to Gemini:**
+- Check whether agy's `cache_read_tokens` count against the Gemini pool the same way; if they do, the
+  fresh-conversation-per-feature rule matters just as much there (Carbon's 630k-token audit already showed cost
+  follows what you hand over).
+- Parallel agents in worktrees with one shared spec file, Claude merging, and testing after the merge in the
+  user's own checkout.
+- One combined contact sheet per round instead of many screenshots, to save Claude's usage.
+- agy print mode can't run commands, so it can't render-and-look at its own work the way Codex did with Blender;
+  for build-and-self-check loops prefer GPT, or have Claude run the tool and send Gemini the evidence files.
+
+---
+
 ## 2026-12-17 · Experiment suite 1, whole suite: what 39 controlled rounds showed
 
 **Tried:** the full controlled suite in `experiments/`: an idle quota watch (phase 0), 16 agy behaviour probes
