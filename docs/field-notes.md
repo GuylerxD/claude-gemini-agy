@@ -26,7 +26,7 @@ wrote "how it works today / gaps / ideas / open questions". Claude checked its k
 | research | hydrogen-high, plan, `--add-dir` for logs | 133 s | 270k / 20k / 12k | 77.4 -> 75.3 | 12 gaps, all checked claims true |
 | bounce | hydrogen-high, plan, same conversation | 54 s | +48k / +9k / +6k (cumulative 318k) | 74.4 -> 74.6 (stale) | verdicts on 7 ideas, 7 phases, 8 user questions |
 
-Whole step: about 3.4 points of the 5-hour pool and 1.2 of the weekly pool (next-day-style "before" readings).
+Whole step: about 3.4 points of the 5-hour pool and 1.2 of the weekly pool (measured as the gap between the first and the last "before" readings).
 
 **Learned:**
 - Hydrogen High is a good research partner for planning. Every claim Claude checked held up (5 of 5, with
