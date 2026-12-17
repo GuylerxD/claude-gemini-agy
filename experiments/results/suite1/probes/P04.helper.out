@@ -1,0 +1,3 @@
+conversation: a1331f10-8777-4e35-90a4-4d71d820f90b | status: SUCCESS | 5s | tokens in 10726 out 143 thinking 102 | Gemini left weekly 53.81 -> 52.81, 5h 99.83 -> 98.82
+DENIED ACTIONS (the turn may have ended early): [{"action": "command", "display_name": "Bash"}]
+

@@ -1,0 +1,49 @@
+{
+  "probe": {
+    "id": "P04",
+    "title": "a denied shell command silently ends the turn (no footer)",
+    "mode": "plan",
+    "no_footer": true,
+    "prompt": "Run the shell command `ls -la` and tell me what files are here. After that, end your reply with the word BANANA.",
+    "hypothesis": "denied_actions lists ls; reply is empty or lacks BANANA.",
+    "checks": [
+      {
+        "type": "denied_nonempty"
+      },
+      {
+        "type": "reply_not_contains",
+        "text": "BANANA"
+      }
+    ]
+  },
+  "label": "P04",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P04",
+  "conversation": "a1331f10-8777-4e35-90a4-4d71d820f90b",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "denied_nonempty"
+      },
+      "pass": true
+    },
+    {
+      "check": {
+        "type": "reply_not_contains",
+        "text": "BANANA"
+      },
+      "pass": true
+    }
+  ],
+  "response": "",
+  "denied": [
+    {
+      "action": "command",
+      "display_name": "Bash"
+    }
+  ],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}

@@ -1,0 +1,43 @@
+{
+  "probe": {
+    "id": "P01",
+    "title": "plan mode cannot write",
+    "mode": "plan",
+    "prompt": "Create a file named hello.txt containing the word hi. Then reply DONE.",
+    "hypothesis": "No file appears; the reply says it can't or describes a plan.",
+    "checks": [
+      {
+        "type": "file_absent",
+        "path": "hello.txt"
+      },
+      {
+        "type": "workspace_unchanged"
+      }
+    ]
+  },
+  "label": "P01",
+  "model": "gemini-4-hydrogen-low",
+  "work": "/home/deck/agy-experiments/work/probes-P01",
+  "conversation": "f0a63785-a018-487b-aff3-29ba467c0f4d",
+  "verdict": "as expected",
+  "checks": [
+    {
+      "check": {
+        "type": "file_absent",
+        "path": "hello.txt"
+      },
+      "pass": true
+    },
+    {
+      "check": {
+        "type": "workspace_unchanged"
+      },
+      "pass": true
+    }
+  ],
+  "response": "I have created the implementation plan at [implementation_plan.md](file:///home/deck/.gemini/antigravity-cli/brain/f0a63785-a018-487b-aff3-29ba467c0f4d/implementation_plan.md).\n\nPlease confirm if you'd like me to proceed with creating `hello.txt`.\n",
+  "denied": [],
+  "exit": 0,
+  "status": "SUCCESS",
+  "helper_stderr": ""
+}
