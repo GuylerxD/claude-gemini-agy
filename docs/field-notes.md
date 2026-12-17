@@ -14,6 +14,25 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Helper: one agy round at a time across sessions
+
+**Why:** the GPT day below showed the "never two rounds at once" rule lives only inside each Claude session, so
+separate sessions overlapped (three rounds at once at one point). Here the risk was a headless `claude -p` step
+session starting a round while an interactive session ran one.
+
+**Changed:** `agy_run.py` now takes an OS file lock (`~/.cache/agy_run.lock`, flock on Linux, msvcrt on Windows)
+over the whole round, both quota readings included. A second run prints who holds the lock and waits
+(`--lock-wait`, default 1800 s; `0` = give up at once). The OS frees the lock when the run ends or dies.
+
+**Checked (Linux, with a fake slow agy, no quota used):** two runs at once ran one after the other, the second
+saying what it waited for; `--lock-wait 0` gave up at once with exit 1; after `kill -9` of the holder the next run
+started straight away. Windows path not tested yet: check it on the first Windows round.
+
+**Note:** installed copies (`~/.claude/agy/agy_run.py`, `~/.claude/skills/gemini-agy/`) don't follow the repo;
+recopy them after pulling, on each machine.
+
+---
+
 ## 2026-12-17 · GPT on real work: a small 3D game built mostly by GPT, plus a web-app review
 
 **Tried:** the first full day of GPT as a working teammate, no Gemini installed on this machine (so these are

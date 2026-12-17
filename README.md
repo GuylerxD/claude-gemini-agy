@@ -38,6 +38,10 @@ precise specs are solved by every model, the cheapest included: Hydrogen Low mat
 - With `--pytest`, uses a regex permission rule to limit which command runs to `.venv/(Scripts|bin)/python -m pytest <plain args>`. Because pytest executes project code (tests, `conftest.py`), this is not a sandbox; use it only on projects you trust, with a clean git tree.
 - Reads the Gemini quota (weekly and 5-hour, to 2 decimals) before and after the round. It reads 3 times and keeps the
   newest snapshot, because `agy usage` sometimes returns a stale one.
+- Runs **one round at a time per machine**, across every Claude session (sessions can't see each other's rounds).
+  If another round is running, it prints who holds it and waits (`--lock-wait`, default 1800 s; `0` = give up at
+  once). It's an OS file lock on `~/.cache/agy_run.lock` (or `$AGY_LOCK_FILE`), so a crashed or killed run never
+  leaves a stuck lock.
 - Appends the prompt and reply to `notes/agy/<label>.md` and a row to `notes/agy/usage.csv`.
 - Prints the conversation id, time, tokens, quota change and the reply.
 
@@ -61,6 +65,8 @@ python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edi
    - `scripts/agy_run.py` to `~/.claude/agy/agy_run.py`
 3. Optionally, add `templates/CLAUDE-snippet.md` to `~/.claude/CLAUDE.md`, so Claude uses Gemini by default.
 4. Python 3.9+ is needed for the helper; it uses the standard library only.
+5. **Updating:** the installed copies don't follow the repo. After a `git pull`, copy `skills/gemini-agy/` and
+   `scripts/agy_run.py` again (same targets as step 2) on every machine you use.
 
 ## GPT through Codex
 
