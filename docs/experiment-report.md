@@ -89,5 +89,5 @@ Early steps lost the savings to Claude reading every generated line, Gemini bein
 - **Headless agy denies every shell command** except explicitly allowed ones, and a denied command silently ends the agent's turn. Always say so in the brief, and list the files to read.
 - **On Windows,** a plain `command(...)` permission rule must match the full command line, so use `command(regex:...)`. PowerShell 5.1 mangles long `-p` prompts, so feed prompts on stdin.
 - **Stubs only know what you put in them.** Real-host facts need real-host checks.
-- **Carbon's price:** budget it.
+- **Carbon's price:** budget it. Its cost scales with how much code you hand it: on a ~40k-line app a whole-app Carbon audit took 49% of the 5-hour pool, not 22% (see docs/field-notes.md, 2026-12-17).
 - **Long Claude sessions are expensive.**
