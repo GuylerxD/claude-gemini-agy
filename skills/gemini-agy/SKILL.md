@@ -90,6 +90,13 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
   believing them: its headline finding in the big audit (dated model ids -> 40x pricing) was wrong, disproved by the
   app's own spend files.
 - Claude verifies every finding against the code and real data before reporting.
+**After the audit: the fix chain (tested 2026-12-17, 27 bugs in 5 fresh sessions):**
+- Budget the 5-hour pool across the audit **and** the fixes. A big Carbon round at the end of an audit left ~10%,
+  so the first fix batches ran with no Gemini at all.
+- In fix batches, Gemini's best job is reviewing each batch's diff with a cheap Hydrogen model, not writing fixes
+  that are already precisely planned. Skipping it saved quota but lost the second pair of eyes.
+- Headless steps can stop at Claude's own 5-hour limit with work uncommitted and no handoff. Watch the chain (stall
+  check), commit WIP, note what is done / left in the handoff, resume in a fresh session after the reset.
 - The architecture summary is also a cheap way to brief a fresh session on an unfamiliar codebase, instead of Claude reading it all.
 
 Evidence beats debate. For scripts that touch real hosts, build a stub harness, so Gemini can judge readable evidence files instead of Claude reading scripts. Stubs only know what you put in them, though. Real-host facts still need checking on the real host (in the experiment: `sudo -n -l` exiting 0 even when a password is needed, and a hostname clash).

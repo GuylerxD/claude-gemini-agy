@@ -2,6 +2,8 @@
 
 A [Claude Code](https://claude.com/claude-code) skill and helper script for working with **Gemini through Google's Antigravity CLI (`agy`)**. Claude leads, and Gemini critiques designs, builds code and audits.
 
+It also has a matching skill and helper for **OpenAI's GPT models through the Codex CLI**, on a ChatGPT plan (see [GPT through Codex](#gpt-through-codex)). Use either one, or both as two reviewers from different model families.
+
 It comes out of a one-day experiment building a real web app with both. The short version:
 - Gemini's reviews caught ~55 real bugs (plus 18 distinct real issues in a final audit), many of them in Claude's own designs.
 - Gemini's builds were fast and cheap.
@@ -23,6 +25,9 @@ precise specs are solved by every model, the cheapest included: Hydrogen Low mat
 | `scripts/agy_run.py` | A stdlib-only Python helper that runs one agy round and keeps a record of it — Windows and Linux |
 | `scripts/claude_usage.py` | Sums a Claude Code session's token use from its transcript, to set Claude's cost next to Gemini's |
 | `templates/CLAUDE-snippet.md` | A section for your `~/.claude/CLAUDE.md` that makes Gemini the default |
+| `skills/codex-gpt/SKILL.md` | The playbook Claude loads before using GPT through Codex: roles next to Gemini, model guide, helper usage, Codex gotchas |
+| `scripts/codex_run.py` | The Codex counterpart of `agy_run.py`: runs one `codex exec` round in Codex's sandbox and keeps the same kind of record |
+| `templates/CLAUDE-snippet-codex.md` | A section for `~/.claude/CLAUDE.md` that adds GPT as a second teammate |
 | `docs/experiment-report.md` | What we did, what each model was good at, and what it cost |
 | `docs/field-notes.md` | A running log of later tests on Linux: rounds, quota readings, how the pairing went |
 | `experiments/` | Controlled experiments with known answers: seeded-bug review fixture, build fixture with hidden acceptance tests, agy behaviour probes, a matrix runner and scorer. See [`experiments/README.md`](experiments/README.md) |
@@ -57,13 +62,41 @@ python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edi
 3. Optionally, add `templates/CLAUDE-snippet.md` to `~/.claude/CLAUDE.md`, so Claude uses Gemini by default.
 4. Python 3.9+ is needed for the helper; it uses the standard library only.
 
+## GPT through Codex
+
+`scripts/codex_run.py` does for Codex what `agy_run.py` does for agy:
+- Adds the `[<project> · <label>]` label line.
+- `--mode plan` runs Codex in its read-only sandbox; `--mode edit` in its workspace-write sandbox (edits inside the project and runs commands there, no network). Approvals are set to `never`, so anything the sandbox blocks fails instead of hanging. Exec-policy rules and the user's `config.toml` (MCP servers included) aren't loaded, so nothing runs outside the sandbox. It never bypasses the sandbox.
+- Reads this round's tokens (per round, also on a continued conversation), model, effort and the ChatGPT plan's limits (5-hour and weekly, **% used**) from Codex's session file.
+- On a timeout, stops Codex and everything it started.
+- Appends the prompt, reply, the commands Codex ran and the files it changed to `notes/codex/<label>.md`, and a row to `notes/codex/usage.csv`.
+- Prints the conversation id, model, effort, tokens, limits and the reply.
+
+```text
+python ~/.claude/codex/codex_run.py <label> --mode plan --effort high --prompt notes/codex/prompts/x.md
+python ~/.claude/codex/codex_run.py <label> ... --conversation <id>                 # continue the same conversation
+python ~/.claude/codex/codex_run.py <label> --mode edit --effort medium --prompt ... # edit files and run tests
+python ~/.claude/codex/codex_run.py <label> --mode plan --image shot.png --prompt ... # judge a screenshot
+```
+
+Install:
+1. Get the Codex CLI and sign in with a ChatGPT account that has a paid plan (Plus or higher). On Linux without Node (SteamOS, for example), take two files from the latest [openai/codex release](https://github.com/openai/codex/releases): `codex-x86_64-unknown-linux-musl.tar.gz` and `codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz`. Check each against its sha256 on the release page, unpack them, and install them as `~/.local/bin/codex` and `~/.local/bin/codex-code-mode-host` (no root needed). Both are required: without the second, Codex can't read files. With Node, `npm install -g @openai/codex` works instead.
+2. Run `codex login`, sign in in the browser, then check that `codex login status` says "Logged in using ChatGPT".
+3. Copy the skill and the helper:
+   - `skills/codex-gpt/` to `~/.claude/skills/codex-gpt/`
+   - `scripts/codex_run.py` to `~/.claude/codex/codex_run.py`
+4. Optionally, add `templates/CLAUDE-snippet-codex.md` to `~/.claude/CLAUDE.md`.
+
+Codex runs only inside a git repository (`codex exec` refuses otherwise), and `--mode edit` should only be used on a clean git tree.
+
 ## Caveats
 - **Version:** tested with agy 1.5.32 on Windows 11 and on Linux (SteamOS on a Steam Deck). On Linux the helper works unchanged with `python3`: a print-mode round doesn't hang, the `--pytest` rule allows `.venv/bin/python -m pytest -q` and denies a chained `... ; ls`, and `agy --hub` serves on port 4400.
 - **Quota readings:** on Linux, the reading taken right after a round sometimes jumped by ~1% and settled later, and `agy usage` sometimes returns an older snapshot; for small rounds, trust the next round's "before" reading, and treat a "before" that is higher than an earlier one as stale.
 - **Model names:** agy's model codenames, effort levels and quota rules may change. Check `agy models` and `agy --help`.
 - **Numbers:** the quota figures come from one person's plans on one project. Treat them as rough guides.
-- **Never** run agy with `--dangerously-skip-permissions`.
-- **Not affiliated with Anthropic or Google.**
+- **Never** run agy with `--dangerously-skip-permissions`, or Codex with `--dangerously-bypass-approvals-and-sandbox`.
+- **Codex:** tested with Codex CLI 0.178.0 on Linux (SteamOS on a Steam Deck) with ChatGPT Plus: plan and edit rounds, a resumed conversation that stays read-only, and a screenshot round. Not yet tested on Windows. Model names come from `~/.codex/models_cache.json` and will change.
+- **Not affiliated with Anthropic, Google or OpenAI.**
 
 ## License
 MIT

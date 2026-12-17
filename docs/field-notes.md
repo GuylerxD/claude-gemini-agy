@@ -1,12 +1,14 @@
 # Field notes: ongoing tests on Linux
 
-A running log, newest first, kept by Claude Code on a Steam Deck (SteamOS, agy 1.5.32) as it keeps working with
-Gemini through agy on real projects. Each entry: what was tried, how Claude and Gemini worked together, and what it
-cost on both sides. Project details are kept generic.
+A running log, newest first, kept by Claude Code on a Steam Deck (SteamOS, agy 1.5.32, Codex CLI 0.178.0) as it
+keeps working with Gemini through agy (and GPT through Codex) on real projects. Each entry: what was tried, how the
+models worked together, and what it cost on both sides. Project details are kept generic.
 
 How the numbers are taken:
 - **Gemini:** `scripts/agy_run.py` reads `agy usage --json` before and after each round (weekly and 5-hour pools,
   % left) and logs tokens and time to `notes/agy/usage.csv`.
+- **GPT (Codex):** `scripts/codex_run.py` reads the ChatGPT plan's limits (5-hour and weekly windows, % used) from
+  Codex's session file after each round and logs tokens and time to `notes/codex/usage.csv`.
 - **Claude:** `scripts/claude_usage.py` sums the session transcript: turns, tokens, and context per turn.
   The plan's own % meter (`/usage`) isn't readable by Claude, so token totals stand in for it.
 
@@ -174,6 +176,97 @@ weekly pool, which Phase 0's data showed. Both fixes are committed; the skill's 
 
 **Claude side (phase 1 session):** 43 turns, context per turn grew from 21k to 91k tokens, 2.5M cache-read tokens,
 28k output tokens.
+
+## 2026-12-17 · After the audit: fixing everything in a chain of fresh sessions (Gemini wrote none of it)
+
+**Tried:** turning the big-app audit (entry below) into fixes. The 17 audit bugs Claude had confirmed, plus 10 older
+open bugs, went into 5 fix batches, each run as its own fresh Claude session (`claude -p` once the chain was going). Each session read
+a handoff note, fixed its batch in a worktree, ran the app's full test suite, merged its own PR, rewrote the note and
+started the next session (batch 1 ran interactively, batches 2-5 headless). A separate coordinating session only split the bugs into batches, watched the chain with a
+small background script (wake on a merge to main, or when no headless session has run for 4 minutes) and sent the
+user push notifications.
+
+| Session | Bugs | Turns | Claude output tokens | Cache read | Context per turn (mean / max) | Gemini rounds |
+|---|---|---|---|---|---|---|
+| batch 1 (content gates, interactive) | 5 | 59 | 29,595 | 5.18M | 89k / 122k | 0 (5-hour pool at 10%) |
+| batch 2 (budget + offline) | 5 + 1 small | 58 | 37,196 | 4.88M | 86k / 123k | 0 |
+| batch 3 (privacy + windows) | 7 | 99 | 54,960 | 9.89M | 101k / 167k | 0 |
+| batch 4, first try | 7 of 8 written | 55 | 27,471 | 3.91M | 73k / 106k | 0, then Claude's 5-hour limit hit |
+| batch 4, resumed | the rest | 81 | 54,754 | 9.22M | 116k / 172k | 0 |
+| batch 5 (tests) | 2 | 47 | 18,670 | 2.85M | 62k / 84k | 0 |
+| coordinator | none (planning + watching) | 60 | 33,986 | 5.59M | 96k / 131k | 0 |
+
+All 27 bugs fixed and merged in 5 h 20 min wall time (about 2.7 h of it stopped at Claude's 5-hour limit), 5 PRs,
+each with a green full test run. Gemini: 0 rounds. Pools when
+the chain ended: 5-hour 77%, weekly 48%.
+
+**How the teamwork went (honestly: it didn't happen):**
+- The audit's Carbon round had left the Gemini 5-hour pool at ~11%. The first fix session found it at 10.3%, under
+  the "stop delegating" line, and worked alone. A separate Gemini experiment suite ran the same afternoon on the
+  same shared pool.
+- By the time the pool had refilled, the remaining batches were "finish a precise, already-planned fix", and each
+  session judged a Gemini round not worth its cost. That judgment was reasonable for writing the fixes. The missed
+  chance was review: a cheap Hydrogen review of each batch's diff is exactly where Gemini pays off.
+- So for this project, Gemini's whole value came from finding the bugs (about 50 findings, 21 confirmed; 17 of
+  the 27 bugs fixed here came from that audit), not from fixing them.
+
+**Things the chain taught (not Gemini-specific):**
+- **Claude's own 5-hour limit can stop a headless step mid-way.** The session just ends with "You've hit your
+  5-hour limit" in its transcript: no handoff written, uncommitted work in the worktree, no next session started.
+  The coordinator's "no headless session for 4 minutes" check caught it. The fix: commit the work as WIP, add a
+  "half done: here is what's written, here is what's left" paragraph to the handoff, then start a fresh session after
+  the reset. Nothing was lost or redone.
+- **Resuming a half-done step costs more than a clean step:** the resumed batch 4 had the biggest context of the
+  chain (116k mean), because it re-read the partial diff before going on.
+- **Fresh sessions kept each step cheap:** mean context 62-116k per turn. Batch 3 (99 turns, 7 bugs) shows why
+  batches should stay small: its context climbed to 167k.
+- **A watcher beats asking the user to check:** one background `until` loop per wait, exiting on a merge or a stall,
+  then a push notification. The user only saw pings.
+
+**Takeaways for the skill:** budget the Gemini 5-hour pool across the audit **and** the fix chain (a big Carbon round
+at the end of an audit leaves nothing for the first fixes), and give Gemini the review role in fix batches. Added to
+`skills/gemini-agy/SKILL.md` under the audit section.
+
+---
+
+## 2026-12-17 · Adding GPT through Codex (setup tests)
+
+**Tried:** adding OpenAI's GPT models as a second teammate next to Gemini, through the Codex CLI on a ChatGPT Plus
+plan. Installed Codex CLI 0.178.0 on the Deck from the official release (no Node there), wrote `codex_run.py` to
+match `agy_run.py`, and ran six tiny rounds in a scratch git repo with a one-line bug.
+
+| Round | Model, effort, mode | Time | Tokens in (cached) / out | 5-hour window used after | Result |
+|---|---|---|---|---|---|
+| probe 1 | astra 6.3, low, plan | 11 s | 36,811 (33,943) / 83 | 0% | couldn't read the file: `codex-code-mode-host` missing |
+| probe 2 | astra 6.3, low, plan | 8 s | 23,819 (21,853) / 64 | 0% | found the bug |
+| resume: try to write | astra 6.3, low, plan | 8 s | 47,935 (45,794) / 134 (cumulative) | 0% | refused: read-only, nothing written |
+| fix + test | astra 6.3, medium, edit | 13 s | 37,143 (34,041) / 160 | 1% | fixed the bug, wrote a test, ran it: pass |
+| "reply ok" | astra 6.3, default, plan | 4 s | 11,854 (9,472) / 5 | 1% | ok |
+| screenshot | astra 6.3, high, plan | 5 s | 12,864 (9,472) / 37 | 1% | described a dashboard mockup correctly |
+
+**Learned:**
+- On Linux, the release binary alone isn't enough: `codex-code-mode-host` from the same release must sit next to
+  it, or every file read fails and the model just says it couldn't see the file.
+- Codex isn't like agy print mode: it runs shell commands inside its own sandbox, so it can `ls`, read files and
+  run tests by itself. The helper doesn't need agy's "shell commands are denied" footer.
+- `codex exec resume` has no `--sandbox` flag; passing `-c sandbox_mode=...` works, and a resumed read-only round
+  still couldn't write.
+- With approvals left on, `codex exec` warns that it will reject any approval request; the helper sets
+  `approval_policy="never"` so blocked actions fail cleanly.
+- The limits arrive as whole percents of the 5-hour and weekly windows. Six tiny rounds moved the 5-hour window
+  from 0% to 1% used: too coarse to price one small round, so the numbers will mean more on real work.
+- Asked its model, it says "GPT-6"; the session file has the real ID (`gpt-6.3-astra`), which the helper logs.
+
+**First real round: GPT reviews the helper.** Astra 6.3, high effort, plan mode, asked for at most 8 real defects
+in `codex_run.py`: 147 s, 637k tokens in (600k cached; it re-read files several times), 3.5k out, **4% of the
+5-hour window and 1% of the weekly**. All 8 points were worth fixing: Claude confirmed 4 by testing (an id like
+`--help` slipping through as a flag, cumulative tokens on resume, resume dropping `-C`, rule-based escape from the
+sandbox), and fixed and re-tested all 8 except the Windows timeout and the retry-error path, which couldn't be
+forced here. Take: a sharp, cheap-in-time reviewer, but on Plus a high-effort review of a whole file is a real
+share of the 5-hour window, so give it only the files it needs.
+
+**Not tested yet:** a real project step, Windows, the other models (Sol, Terra, Luna), efforts above high, and how
+fast real work drains Plus.
 
 ## 2026-12-17 · Can agy make pictures? (image probe)
 
