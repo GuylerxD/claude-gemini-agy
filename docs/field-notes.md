@@ -1,16 +1,57 @@
 # Field notes: ongoing tests on Linux
 
-A running log, newest first, kept by Claude Code on a Steam Deck (SteamOS, agy 1.5.32) as it keeps working with
-Gemini through agy on real projects. Each entry: what was tried, how Claude and Gemini worked together, and what it
-cost on both sides. Project details are kept generic.
+A running log, newest first, kept by Claude Code on a Steam Deck (SteamOS, agy 1.5.32, Codex CLI 0.178.0) as it
+keeps working with Gemini through agy (and GPT through Codex) on real projects. Each entry: what was tried, how the
+models worked together, and what it cost on both sides. Project details are kept generic.
 
 How the numbers are taken:
 - **Gemini:** `scripts/agy_run.py` reads `agy usage --json` before and after each round (weekly and 5-hour pools,
   % left) and logs tokens and time to `notes/agy/usage.csv`.
+- **GPT (Codex):** `scripts/codex_run.py` reads the ChatGPT plan's limits (5-hour and weekly windows, % used) from
+  Codex's session file after each round and logs tokens and time to `notes/codex/usage.csv`.
 - **Claude:** `scripts/claude_usage.py` sums the session transcript: turns, tokens, and context per turn.
   The plan's own % meter (`/usage`) isn't readable by Claude, so token totals stand in for it.
 
 ---
+
+## 2026-12-17 · Adding GPT through Codex (setup tests)
+
+**Tried:** adding OpenAI's GPT models as a second teammate next to Gemini, through the Codex CLI on a ChatGPT Plus
+plan. Installed Codex CLI 0.178.0 on the Deck from the official release (no Node there), wrote `codex_run.py` to
+match `agy_run.py`, and ran six tiny rounds in a scratch git repo with a one-line bug.
+
+| Round | Model, effort, mode | Time | Tokens in (cached) / out | 5-hour window used after | Result |
+|---|---|---|---|---|---|
+| probe 1 | astra 6.3, low, plan | 11 s | 36,811 (33,943) / 83 | 0% | couldn't read the file: `codex-code-mode-host` missing |
+| probe 2 | astra 6.3, low, plan | 8 s | 23,819 (21,853) / 64 | 0% | found the bug |
+| resume: try to write | astra 6.3, low, plan | 8 s | 47,935 (45,794) / 134 (cumulative) | 0% | refused: read-only, nothing written |
+| fix + test | astra 6.3, medium, edit | 13 s | 37,143 (34,041) / 160 | 1% | fixed the bug, wrote a test, ran it: pass |
+| "reply ok" | astra 6.3, default, plan | 4 s | 11,854 (9,472) / 5 | 1% | ok |
+| screenshot | astra 6.3, high, plan | 5 s | 12,864 (9,472) / 37 | 1% | described a dashboard mockup correctly |
+
+**Learned:**
+- On Linux, the release binary alone isn't enough: `codex-code-mode-host` from the same release must sit next to
+  it, or every file read fails and the model just says it couldn't see the file.
+- Codex isn't like agy print mode: it runs shell commands inside its own sandbox, so it can `ls`, read files and
+  run tests by itself. The helper doesn't need agy's "shell commands are denied" footer.
+- `codex exec resume` has no `--sandbox` flag; passing `-c sandbox_mode=...` works, and a resumed read-only round
+  still couldn't write.
+- With approvals left on, `codex exec` warns that it will reject any approval request; the helper sets
+  `approval_policy="never"` so blocked actions fail cleanly.
+- The limits arrive as whole percents of the 5-hour and weekly windows. Six tiny rounds moved the 5-hour window
+  from 0% to 1% used: too coarse to price one small round, so the numbers will mean more on real work.
+- Asked its model, it says "GPT-6"; the session file has the real ID (`gpt-6.3-astra`), which the helper logs.
+
+**First real round: GPT reviews the helper.** Astra 6.3, high effort, plan mode, asked for at most 8 real defects
+in `codex_run.py`: 147 s, 637k tokens in (600k cached; it re-read files several times), 3.5k out, **4% of the
+5-hour window and 1% of the weekly**. All 8 points were worth fixing: Claude confirmed 4 by testing (an id like
+`--help` slipping through as a flag, cumulative tokens on resume, resume dropping `-C`, rule-based escape from the
+sandbox), and fixed and re-tested all 8 except the Windows timeout and the retry-error path, which couldn't be
+forced here. Take: a sharp, cheap-in-time reviewer, but on Plus a high-effort review of a whole file is a real
+share of the 5-hour window, so give it only the files it needs.
+
+**Not tested yet:** a real project step, Windows, the other models (Sol, Terra, Luna), efforts above high, and how
+fast real work drains Plus.
 
 ## 2026-12-17 · Can agy make pictures? (image probe)
 
