@@ -12,6 +12,28 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-17 · Can agy make pictures? (image probe)
+
+**Tried:** asked whether agy can generate images, to use Gemini as an art helper (game textures, posters) and not
+only as a coder. Two tiny rounds in a scratch folder, `--mode plan`.
+
+| Round | Model | Time | Gemini tokens in / out | 5-hour pool left (before -> after) | Result |
+|---|---|---|---|---|---|
+| probe 1 | hydrogen-low, plan | 6 s | 10,863 / 672 | 11.43 -> 11.36 | no direct image tool; lists an `image-generator` subagent |
+| probe 2 (same conversation) | hydrogen-low, plan | 38 s | 18,531 / 1,247 (cumulative) | 11.36 -> 10.29 | subagent made a 1024x1024 JPG |
+
+**Learned:**
+- Print mode has no `generate_image` tool of its own, but the `image-generator` subagent works when the prompt asks
+  for it by name. It ran in plan mode because the file goes to agy's per-conversation brain folder, not the workspace.
+- You choose an aspect ratio and a base name; the size is fixed (1024x1024 for 1:1) and the format is JPG. Getting a
+  specific look (here: chunky low-res retro) needs a post-processing script after: downscale, palette, dither.
+- The picture matched the prompt well (subject, colors, "low-poly retro" styling), so it's useful for art drafts.
+- An image round costs about 1% of the 5-hour pool on hydrogen-low: cheap enough for small asset batches.
+- The user agreed to go a little under the usual ~10% stop line for this test only.
+
+**Claude side (whole session, brainstorm + notes + probe):** 13 turns, context per turn 42k -> 76k tokens,
+765k cache-read tokens, 10k output tokens.
+
 ## 2026-12-17 · Whole-app audit of a big app (~41k lines), all models
 
 **Tried:** the first whole-app audit of a mature single-user Python desktop app (Tkinter windows, an offscreen 3D

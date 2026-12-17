@@ -117,6 +117,12 @@ Other details:
 - **Linux:** the helper works unchanged (use `python3`); the `--pytest` regex covers `.venv/bin/`. The quota reading right after a round can jump by ~1% and settle later, so for small rounds trust the next round's "before" reading.
 - `agy usage --json` gives `remaining_fraction` with decimals; the text view rounds to whole percents.
 - For a continued conversation, reported token usage looks cumulative, so diff the totals between rounds.
+- **Image generation (tested 2026-12-17, agy 1.5.32):** there is no direct `generate_image` tool in print mode, but the
+  agent has an `image-generator` subagent: ask Gemini in the prompt to "use the image-generator subagent". It works even
+  in `--mode plan`, because the image lands outside the workspace: a 1024x1024 JPG in
+  `~/.gemini/antigravity-cli/brain/<conversation-id>/<name>_<timestamp>.jpg`. Only the aspect ratio (1:1, 2:3, 3:2, 3:4,
+  4:3, 9:16, 16:9) and the base name can be chosen, not the pixel size. One image round on hydrogen-low cost ~1% of the
+  5-hour pool. Copy the file into the project yourself and post-process it (resize, palette) for the target style.
 - If the Gemini 5-hour or weekly quota is below ~10%, or a run fails with 429 or a quota error, stop delegating and tell the user.
 
 ## 6. What to tell the user
