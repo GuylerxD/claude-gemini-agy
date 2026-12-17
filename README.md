@@ -15,7 +15,7 @@ The full write-up is in [`docs/experiment-report.md`](docs/experiment-report.md)
 |---|---|
 | `skills/gemini-agy/SKILL.md` | The playbook Claude loads before using Gemini: model guide, workflow, helper usage, agy gotchas |
 | `skills/gemini-agy/final-audit.md` | A prompt template for a whole-app audit (installed with the skill) |
-| `scripts/agy_run.py` | A stdlib-only Python helper that runs one agy round and keeps a record of it — Windows (Linux paths included, untested) |
+| `scripts/agy_run.py` | A stdlib-only Python helper that runs one agy round and keeps a record of it — Windows and Linux |
 | `templates/CLAUDE-snippet.md` | A section for your `~/.claude/CLAUDE.md` that makes Gemini the default |
 | `docs/experiment-report.md` | What we did, what each model was good at, and what it cost |
 
@@ -41,7 +41,7 @@ python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edi
 5. **`--pytest` requirement:** `--pytest` expects a `.venv` in the project root.
 
 ## Install
-1. Install and sign in to `agy` (Google Antigravity CLI) with a Google account that has a Gemini plan. Check that `agy usage --json` and `agy models` work.
+1. Install and sign in to `agy` (Google Antigravity CLI) with a Google account that has a Gemini plan. On Linux, `curl -fsSL https://antigravity.google/cli/install.sh -o agy-install.sh`, read it, then `bash agy-install.sh`: it installs to `~/.local/bin/agy` without root (and adds a PATH line to `~/.bashrc`/`~/.bash_profile`). Sign in with `agy login`. Check that `agy usage --json` and `agy models` work.
 2. Copy the skill (which includes `final-audit.md`) and the helper into your Claude Code folder:
    - `skills/gemini-agy/` to `~/.claude/skills/gemini-agy/`
    - `scripts/agy_run.py` to `~/.claude/agy/agy_run.py`
@@ -49,7 +49,8 @@ python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edi
 4. Python 3.9+ is needed for the helper; it uses the standard library only.
 
 ## Caveats
-- **Version:** tested with agy 1.5.32 on Windows 11. The Linux paths are in the helper but not yet tested.
+- **Version:** tested with agy 1.5.32 on Windows 11 and on Linux (SteamOS on a Steam Deck). On Linux the helper works unchanged with `python3`: a print-mode round doesn't hang, the `--pytest` rule allows `.venv/bin/python -m pytest -q` and denies a chained `... ; ls`, and `agy --hub` serves on port 4400.
+- **Quota readings:** on Linux, the reading taken right after a round sometimes jumped by ~1% and settled later; for small rounds, trust the next round's "before" reading.
 - **Model names:** agy's model codenames, effort levels and quota rules may change. Check `agy models` and `agy --help`.
 - **Numbers:** the quota figures come from one person's plans on one project. Treat them as rough guides.
 - **Never** run agy with `--dangerously-skip-permissions`.

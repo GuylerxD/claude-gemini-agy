@@ -95,6 +95,7 @@ Other details:
 - Never pass `--dangerously-skip-permissions`. Always pass `--print-timeout`.
 - **Windows:** a plain `command(...)` allow rule must match the whole command line exactly, so use `command(regex:...)` (the helper does this).
 - **Windows:** PowerShell 5.1 mangles long `-p "..."` prompts, so feed prompts on stdin (the helper does this).
+- **Linux:** the helper works unchanged (use `python3`); the `--pytest` regex covers `.venv/bin/`. The quota reading right after a round can jump by ~1% and settle later, so for small rounds trust the next round's "before" reading.
 - `agy usage --json` gives `remaining_fraction` with decimals; the text view rounds to whole percents.
 - For a continued conversation, reported token usage looks cumulative, so diff the totals between rounds.
 - If the Gemini 5-hour or weekly quota is below ~10%, or a run fails with 429 or a quota error, stop delegating and tell the user.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one Gemini round through agy (Google Antigravity CLI) and keep a record of it.
 
-Works on Windows (Linux paths included, untested), stdlib only. Run it from the project folder:
+Works on Windows and Linux (tested with agy 1.5.32), stdlib only. Run it from the project folder:
 
     python ~/.claude/agy/agy_run.py <label> --model gemini-4-hydrogen-medium --mode plan --prompt notes/agy/prompts/x.md
     python ~/.claude/agy/agy_run.py <label> ... --conversation <id>      # continue the same conversation
