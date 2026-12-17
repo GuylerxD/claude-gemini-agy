@@ -50,8 +50,9 @@ Format: **probe**: hypothesis -> what happened -> verdict. "Check" notes say whe
 - **Stale quota reads**: `agy usage` sometimes returns an older pair (here 98.94 / 52.84 kept coming back long after
   the pool was lower; 1 read in 8 in a direct test). Their 5h value is always higher. Fixed: `agy_run.quota()` now
   reads 3 times and keeps the newest whole snapshot (latest 5h reset time, then least 5h left; buckets are not mixed, since Phase 0 saw a stale *lower* weekly value and the weekly pool recovers slowly). Commits c539a22 + the follow-up.
-- **Transient dip right after a round**: twice (P01, P04) the after-reading was ~1.0 pt lower and the next before
-  reading was back up. The snapshot pick does not remove this one, so **compute a round's cost from consecutive before
+- **Transient dip right after a round**: P01's after-reading was ~1.0 pt lower and the next before reading was back
+  up. (Correction, step 5: P04's 1.00-pt drop did *not* come back. P05's before stayed at 98.82, on both pools,
+  after a 143-token turn. So that one looks like a lumpy 1-pt charge, not a dip. It is half of phase 1's 2.0 pt.) The snapshot pick does not remove this one, so **compute a round's cost from consecutive before
   readings**, not from its own after reading (matters for summarize.py in step 5).
 - `input_tokens` excludes cached tokens: P03 and P15-v1 (fresh conversations) showed ~2.7-3.3k in + ~7.7k
   `cache_read`, and P03's quota cost looked lower (~0.02 pt). Caching across conversations is sporadic.
