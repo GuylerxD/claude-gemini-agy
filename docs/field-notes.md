@@ -545,3 +545,42 @@ the setup checks from the Windows run.
 
 **Claude side (whole setup session, no delegated work yet):** 38 turns, context grew from 38k to 111k tokens per
 turn, 3.1M cache-read tokens in total. Already past the size where a fresh session for the next step pays off.
+
+## 2026-12-18 · A real feature step on the Neon tier (Sonnet lead + Opus advisor + Gemini Neon)
+
+**Tried:** the first full step on the new team levels (policy: Sonnet = Neon, Opus = advisor, Carbon not used).
+A desktop-app "brain" step: a per-activity rules table, a free skip for repeat looks, real game names from a store's
+manifest files. Flow: design note -> Opus advisor -> Gemini critique -> Gemini builds the two pure modules + a unit
+test -> Claude wires the core + measures against real logs -> Gemini fix-up -> Gemini diff review -> fix -> check.
+
+| Round | Model | Time | Gemini tokens in / out / thinking | 5-hour pool (before -> after) | Result |
+|---|---|---|---|---|---|
+| critique | neon-high, plan | 271 s | 108,677 / 36,563 / 30,500 | 100.00 -> 96.99 | 10 points, 7 MUST FIX, 0 false alarms |
+| build | neon-medium, accept-edits | 186 s | 68,130 / 27,789 / 17,582 | 96.99 -> 93.98 | 3 files (170 + 127 + 328 lines), test green first run, no deviations |
+| fix-up | neon-medium, same conversation | 41 s | 79,852 / 32,168 / 19,550 | 93.98 -> 93.98 (stale reading) | number changes in code + test, green |
+| diff review | neon-high, plan, fresh conversation | 349 s | 168,216 / 46,434 / 42,120 | 93.98 -> 89.32 | 7 points, 5 MUST FIX (all real), 2 good suggestions |
+
+Total about 10.7 points of the 5-hour pool (weekly 46.6 -> 44.0) for one medium step.
+
+**Learned:**
+- **The critique caught an arithmetic mistake in Claude's own design note** (it claimed a score of 0.78 where the real
+  number was 0.625). It also found a stale-state bug (the activity was read from "the last window she looked at",
+  so leaving a game for the terminal never changed the rules) that the note had not seen. Worth the 3 points.
+- **The diff review found 5 real bugs in Claude's wiring that its own tests had passed**: a not-yet-due timer held
+  where it bypassed the new skip, a "forget the last look" that missed unpause and stream restart, a helper without
+  the "own window has focus" fallback, a cooldown started before the call even went out, and a stale "in a fight"
+  reading after the stream died. Reading the diff against the written spec ("check each earlier MUST FIX is really
+  handled") worked better than asking for a general review.
+- **Neon-medium built pure modules from a precise spec green first time**, also a 328-line test with an old-formula
+  parity grid, and reported its ambiguities honestly. It cannot run code, so the project's tests were run by Claude.
+- **Numbers still need the lead's real data.** The spec's score table was Claude's guess; replaying 273 real logged
+  events showed it would let 83% of fights through. Claude re-tuned from the log and sent the numbers back to Gemini as
+  a fix-up (41 s). The model does not know your data, you do.
+- A test written to check a rule can be vacuous: two of Claude's own new tests passed for the wrong reason (the
+  scenario never got over the bar). Always make the test fail once on purpose.
+- Perf timing checks are noise while the user games in the background (branch and main gave the same numbers under
+  load, and flipped red/green between runs). Compare against main under the same load before believing one number.
+
+**Claude side (this step's session):** 34 turns, context 36k -> 154k per turn, 3.05M cache-read tokens, 27.8k output,
+plus one Opus advisor call. Teamwork: smooth; Gemini's two review rounds were the best value, the build round the
+cheapest. Honest take: Neon High as the reviewer is worth its ~3-4.7 points per round on a step this size.
