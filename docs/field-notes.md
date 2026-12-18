@@ -678,3 +678,47 @@ all three builds against the reference (20,000 random inputs each) found 0 diffe
 **Claude side (this step's session):** ~30 turns, context 37k -> 107k per turn, 2.25M cache-read tokens, 18k output,
 one Opus advisor call (before the design). Honest take: a cheap, mostly mechanical step; the matrix runner and its
 answer key did the work, and the effort went into reading the results critically.
+
+## 2026-12-18: a pure signal-processing module + its wiring (Sonnet lead + Neon, no Carbon)
+
+**Task:** a loudness meter for a desktop app (a pure state machine over audio buffers, a small subprocess thread around the
+system audio tool, and ~12 wiring points in an existing brain). Fresh Claude session for the step, one Opus advisor call before
+the build was written and one before merge.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| design critique | neon-high, plan | 178 s | 21.8k / 23.1k / 17.5k | ~1.0 | 15 points, 11 must-fix, all real (none false) |
+| build (pure module + tests) | neon-medium, accept-edits | 429 s | 107k / 65.7k / 42.9k | ~5.0 | 510-line module + 524-line test, green on the first run |
+| wiring diff review | hydrogen-high, plan | 174 s | 162k / 36.7k / 30.7k | ~1.7 | 8 points: 4 real races / stale-state bugs, 3 minor, 1 note; all fixed |
+| fix-up (same conversation) | neon-medium | 103 s | 127k / 79k / 50k | ~1.2 | the bug below, fixed + 3 tests |
+
+About 9 points of the 5-hour pool in all (weekly ~2.4). One reading in the middle belonged to another session's round (the
+helper's lock queued mine behind it, which worked as designed): do not charge those to the step.
+
+**Learned:**
+- **Measure the real tool before designing around it, twice over.** Two quick probes (play a tone, record the monitor; then
+  vary the volume / mute and watch the sink state) changed the design: the monitor is taken *before* volume and mute (so the
+  app must ask about mute itself), and merely attaching the recorder keeps the speaker hardware awake (so the meter must only
+  run while it matters). Neither would have shown up in a spec-based review.
+- **The advisor caught a bug that Gemini's own critique created.** The critique said "freeze the baseline while loud" (a good fix
+  for a real flaw). The Opus advisor, reading the finished design, noticed the freeze has no exit when the level steps up for
+  good (menu music, then louder gameplay) and "loud" would latch for the whole session. A 10-line synthetic repro confirmed it
+  (-40 dBFS 10 s, then -20 dBFS: still "loud" after 180 s). Gemini fixed it in the same conversation in 103 s with three new
+  tests. Lesson: a reviewer's fix is a draft too, and a state machine that has an entry condition needs its exit tested with a
+  *lasting* change, not only with a burst.
+- **The first build was green with no self-caused fix-ups again** when the note was precise (numbers, windows, names, the
+  test list). Neon-medium reported its own deviations (a stricter state precedence, an extra field) and flagged two numbers in
+  my note that were slightly off (a rounding, a window that a 0.5 s fade would not actually fail): useful, cheap feedback.
+- **Hydrogen-high on a diff** again earned its cost (4 real findings for ~1.7 points): a cross-thread read of a field that the
+  main thread sets to None during shutdown (plus a restart race at quit), a status push that was skipped on an early return, a
+  rounding that could put a timestamp 40 ms in the future, a cooldown started on a look that never happened.
+- **Tests written by the lead were vacuous in two places** (an assertion of `True`; a "once per cut" test that was really
+  passing because of a 60 s cooldown): the advisor spotted both by reading. Lead-written tests are drafts too.
+- Gemini cannot run code, so every number Gemini quoted ("loud ends at ~45 s") was re-run by the lead on the synthetic repro.
+
+**Claude side:** 79 turns, context 32k -> 172k per turn (peak 318k during the long background check wait), 9.4M cache-read
+tokens, 57k output, two advisor calls. A full check under load (1326 s) was the longest wait; running it once with `--all` and
+then once plain on the final tree was the price of touching the body drawing code in the same step.
+Honest take: Neon for the spec-able module, Hydrogen High for the diff, the advisor for the "what does the state do over a
+long time" question that no unit test written from the same spec asks. Carbon was not needed (no process-boundary risk).
+
