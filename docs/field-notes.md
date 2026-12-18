@@ -678,3 +678,29 @@ all three builds against the reference (20,000 random inputs each) found 0 diffe
 **Claude side (this step's session):** ~30 turns, context 37k -> 107k per turn, 2.25M cache-read tokens, 18k output,
 one Opus advisor call (before the design). Honest take: a cheap, mostly mechanical step; the matrix runner and its
 answer key did the work, and the effort went into reading the results critically.
+
+## 2026-12-18 · A creative brainstorm on Neon High (one round, plan mode)
+
+**Task:** brainstorm 15 new feature ideas for a personal app, with a hard content line, a list of what already exists
+and a list of what the owner likes. No code. Brief written to a file, context inlined (the agent cannot read files
+outside the workspace, such as the owner's notes on the Desktop).
+
+| Round | Model | Time | Tokens in / out / thinking | 5h pool | Result |
+|---|---|---|---|---|---|
+| brainstorm | neon-high, `--mode plan` | 118 s | 10,944 / 13,190 / 8,640 | 47.22 -> 46.45 (~0.8 pt) | 15 ideas in 3 tiers, each with size, reused building block, safety note, plus a ranked top 5 |
+
+**Learned:**
+- **Cheap and good for ideation.** ~0.8 pt of the 5-hour pool (0.2 pt weekly) for a full, structured list. Asking for
+  fixed fields per idea (size, what it reuses, how it stays inside the content line, glitch risk) made the answer
+  directly usable; the "glitch risk" field gave real engineering notes (near-plane clipping, alpha sorting, two-sided
+  cloth in a reflection pass) that Claude would otherwise have to add later.
+- **Claude still has to enforce the content line.** Gemini repeated the stated line in every safety note, but 3 of 15
+  ideas drifted to its edge (a "changing behind a screen" scene with bare shoulders and a garment held to the chest, a
+  "holding the cups with crossed arms" reward, a bump visible through a thin top without a bra). Claude flagged those
+  before showing the list. A stated rule is not a filter: review ideas against it, especially the "twist on an
+  existing feature" ones, which escalate the most.
+- **Put the "already done / already planned" lists in the brief.** No repeats came back, and it built on the planned
+  features instead (3 ideas were twists on them).
+
+**Claude side:** ~10 turns, one Gemini round, no advisor call (small chore). Honest take: a good use of Gemini; the
+review pass for the content line is the part that cannot be delegated.
