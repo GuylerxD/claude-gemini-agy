@@ -584,3 +584,48 @@ Total about 10.7 points of the 5-hour pool (weekly 46.6 -> 44.0) for one medium 
 **Claude side (this step's session):** 34 turns, context 36k -> 154k per turn, 3.05M cache-read tokens, 27.8k output,
 plus one Opus advisor call. Teamwork: smooth; Gemini's two review rounds were the best value, the build round the
 cheapest. Honest take: Neon High as the reviewer is worth its ~3-4.7 points per round on a step this size.
+
+## 2026-12-18 · A risky concurrent-code step: Neon for the daily work, one Carbon review
+
+**Tried:** the next step of the same desktop-app project: a separate screen-capture process (GStreamer thread + socket
+threads) now keeps the frames of each "moment" so the app can show the moment itself, plus a small tension classifier,
+a hidden reply tag counted by the app, and a stale-moment rule. Flow: design note -> Opus advisor -> Neon High
+critique -> v3 note -> Neon builds the pure modules + unit tests while Claude wires the capture process and the brain ->
+Claude's own hidden tests -> Carbon deep review of the risky core -> Neon fix-up (its own files) -> Hydrogen High diff review.
+
+| Round | Model | Time | Gemini tokens in / out / thinking | 5-hour pool (before -> after) | Result |
+|---|---|---|---|---|---|
+| critique | neon-high, plan | 189 s | 76,730 / 24,670 / 20,905 | 89.9 -> 87.9 | 9 points, all real (race between event publish and slot save, unlocked reader, wrong timestamp base, tension false positives) |
+| build | neon-medium, accept-edits | 231 s | 91,123 / 35,684 / 22,995 | 87.9 -> 84.8 | 5 files (pure module, tag parser, stats, 2 prompts, ~500-line test), green first run |
+| deep review | carbon-high, plan | 711 s | 184,876 / 74,373 / 69,127 | 85.0 -> 61.2 | 12 findings: 8 real and fixed, 1 fair-but-skipped, 3 suggestions |
+| fix-up | neon-medium, same conversation | 102 s | 124,687 / 51,177 / 30,864 | 61.2 -> 59.8 | 5 fixes + tests, no deviations |
+| diff review | hydrogen-high, plan | 129 s | 156,725 / 31,740 / 28,536 | 59.5 -> 57.5 | 7 points: 4 real (2 vacuous tests of Claude's own, 2 stale-state bugs) |
+
+Total about 32 points of the 5-hour pool (weekly 44.1 -> 36.0); Carbon alone was 24 points and 5.5 weekly.
+
+**Learned:**
+- **Carbon found things nobody else did, and one class is worth the money: reasoning about state over time.** A one-way
+  latch that would have called a permanently letterboxed game a "cutscene" forever after one dark loading screen; a
+  hysteresis rule that could trap a state for minutes when the raw signal alternated; a resize filter that blurred a
+  5% bar into the picture, so the bar test would have failed on the real device's screen shape. None of these show up
+  in unit tests written from the same spec. But I gave it more than the skill advises (two files plus the brain's poll
+  function, ~1,200 lines): 24 points. The spec-only critique (Neon High, 2 points) had already caught the structural
+  races; Carbon added the numeric / long-run bugs.
+- **The cheap Hydrogen High diff review at the end earned its 2 points**: it caught two of Claude's own tests passing
+  vacuously (an `or` that made an assertion always true; a "hook raises" test where the hook was never called) and a
+  stale-state bug on turns without a picture. Again: tests written by the lead are drafts too.
+- **Split by risk worked:** Gemini built the pure, spec-able modules; Claude wrote the process-boundary and locking
+  code itself and then a test that joins the two halves over a JSON round trip (the Opus advisor asked for that: the
+  two halves had only ever been tested separately, and a value that does not serialize would have silently dropped
+  the connection in production).
+- **Parallel work while Gemini builds** (Claude editing other files in the same worktree during an accept-edits round)
+  was fine when the interfaces were written down first; the tree was clean at the start of the round.
+- An agy run cannot run code, so every number in a "verified" claim from Gemini still needs the lead's own run.
+  A real stream could not be exercised in the session (it would have touched the user's screen-share permission):
+  the unverified glue was re-read by hand and flagged for the first live run.
+
+**Claude side (this step's session):** 76 turns, context 40k -> 240k per turn, 12.5M cache-read tokens, 86k output,
+two Opus advisor calls. The long context (the session carried the whole design, three review rounds and the test
+iterations) is the real cost driver again; the next step starts fresh.
+Honest take: Neon for build and daily review, Hydrogen High as the last cheap pair of eyes, Carbon once on the
+state-machine core: good value for 8 real fixes, but scope it to the risky file(s) only.
