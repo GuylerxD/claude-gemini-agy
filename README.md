@@ -46,7 +46,7 @@ precise specs are solved by every model, the cheapest included: Hydrogen Low mat
 - Prints the conversation id, time, tokens, quota change and the reply.
 
 ```text
-python ~/.claude/agy/agy_run.py <label> --model gemini-4-hydrogen-medium --mode plan --prompt notes/agy/prompts/x.md
+python ~/.claude/agy/agy_run.py <label> --model gemini-4-neon-medium --mode plan --prompt notes/agy/prompts/x.md
 python ~/.claude/agy/agy_run.py <label> ... --conversation <id>            # continue the same conversation
 python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # edit files and run tests
 ```

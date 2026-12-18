@@ -14,6 +14,28 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-18 · Policy change: pair the tiers (Sonnet with Neon, Opus with Carbon)
+
+**What changed:** until now Hydrogen was the everyday Gemini model and Carbon was kept for the riskiest step. The
+owner of this setup has moved the Claude side off "Opus on high for everything" (it drained the plan too fast) to
+**Claude Sonnet on high, with Opus as an advisor**, and asked for the Gemini side to match tier for tier:
+
+| Claude side | Gemini side | Used for |
+|---|---|---|
+| Sonnet (lead) | Neon | daily work: builds (medium), critique and review (high) |
+| Opus (advisor) | Carbon | really big or riskiest tasks only, at most once per step |
+| (light tier) | Hydrogen | tiny probes and smoke tests; budget option when the 5-hour pool is tight |
+
+**Why:** quality first ("three minds on every task": Sonnet, Neon, Opus), with quota spent where it buys the most.
+The earlier data still holds: Hydrogen built precise specs green first time, and Carbon cost ~12x Hydrogen High
+(49% of the 5-hour pool for one whole-app audit). So this is a policy choice, not a measured win for Neon.
+
+**What was updated:** the skill's model table and workflow (defaults now Neon Medium to build, Neon High to critique),
+the `CLAUDE.md` snippet template, and the README example command.
+
+**To measure next:** what Neon as the default costs per step compared with the Hydrogen steps logged below (about
+2x per token), and whether its builds need fewer fix-ups. Each following entry will say which tier was used.
+
 ## 2026-12-17 · A small measuring step: critique, build, two fix-ups
 
 **Tried:** the first build step of a plan in an existing desktop app (Python, no pytest: its own hidden check

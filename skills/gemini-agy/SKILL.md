@@ -26,14 +26,20 @@ Whether Gemini is used by default is set in the user's `CLAUDE.md` (see `templat
 
 ## 2. Model guide
 
+**Tier pairing (policy since 2026-12-18):** match the tiers of the Claude side and the Gemini side so quality and quota
+stay in step: a Sonnet-class lead works with **Neon** (daily work), an Opus-class advisor with **Carbon** (really big
+tasks only), and **Hydrogen** is the light tier (Haiku-class): probes, and the budget option when the pool is tight.
+This is a quality-first policy choice, not a measured finding: the measurements below show Hydrogen holding up well on
+precise specs, at about half Neon's cost. Neon as the everyday default is being measured in the field notes.
+
 | Model ID | Use for | Strengths | Weaknesses | Cost (Gemini pool) |
 |---|---|---|---|---|
-| `gemini-4-hydrogen-medium` | **Default builder**; fix-ups; judging evidence files | Fast (1-3 min per build, 13-70 s per fix-up). From a precise design note it built green first time with no self-caused fix-ups, 6 steps in a row. Follows briefs exactly and reports its deviations. | Writes fewer, broader tests than Claude Sonnet. Needs a precise brief; it won't question a vague one much. | ~1-1.5% of the 5-hour pool per build |
-| `gemini-4-hydrogen-high` | **Default reviewer**: design critique before code, routine code review | Cheap and sharp. In the last 3 critiques every point was real, with 0 false alarms. Catches API and framework gotchas, test breakage and edge cases, and even computes real numbers (score ranges). | Missed all the subtle concurrency and time-ordering bugs that Carbon found. Trusts a stale design note (its one false alarm). | ~0.8-1.6% of 5h per critique |
+| `gemini-4-hydrogen-medium` | **Budget builder** (when the pool is tight or the brief is a precise spec); cheap fix-ups; judging evidence files | Fast (1-3 min per build, 13-70 s per fix-up). From a precise design note it built green first time with no self-caused fix-ups, 6 steps in a row. Follows briefs exactly and reports its deviations. | Writes fewer, broader tests than Claude Sonnet. Needs a precise brief; it won't question a vague one much. | ~1-1.5% of the 5-hour pool per build |
+| `gemini-4-hydrogen-high` | **Budget reviewer**: critique or routine review when the pool is tight; cheap diff review in fix chains | Cheap and sharp. In the last 3 critiques every point was real, with 0 false alarms. Catches API and framework gotchas, test breakage and edge cases, and even computes real numbers (score ranges). | Missed all the subtle concurrency and time-ordering bugs that Carbon found. Trusts a stale design note (its one false alarm). | ~0.8-1.6% of 5h per critique |
 | `gemini-4-hydrogen-low` | Trivia: smoke tests, permission probes, quick lookups; also a cheap first-pass review and small builds from a precise note | Seconds, nearly free. In the controlled suite (2026-12-17) it found the same 13 of 14 seeded textbook bugs as Carbon High, with 0 false alarms, and built a precise ~40-line spec green first time (68/68 hidden tests). | Finds the obvious bugs only, with no extras beyond them (Neon High found 2 more real issues on the same code). Not tested on subtle or cross-module bugs. | ~0.06% of 5h for a tiny round; ~0.2% for a ~350-line review or a small build |
-| `gemini-4-neon-high` | Critique when the design is **fuzzy or judgment-heavy** (product logic, scoring, UX rules) | Strong judgment. It found a tie bug and a cross-device state bug in the picker design. | Missed 3 deploy issues that Carbon found. On well-specified designs, Hydrogen High did about as well for less. | ~1.2% of 5h per critique; ~2x Hydrogen per token |
-| `gemini-4-neon-medium` | Builder when the **brief is vague**: run it questions-first | Its questions round found real bugs in Claude's own core | ~2x Hydrogen per token; small UI fix-ups needed | ~3% of 5h for a ~1,000-line build |
-| `gemini-4-carbon-high` | **Deep review of the riskiest logic, at most once per step**: sync/diff on real data, migrations, deploy and rollback scripts, concurrency | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. On a small fixture of textbook bugs it found exactly what Hydrogen Low found (13/14) for ~50x the cost (10.6 vs 0.2 pt), so it is not worth it for routine review. | **~7-22% of the 5-hour pool; a whole-app audit of a ~40k-line app took 49% (16 min, 630k tokens in)**, ~12x Hydrogen High. Check the 5-hour pool is above ~55% before a big Carbon audit. 3 Carbon rounds were more than half the project's Gemini use. |
+| `gemini-4-neon-high` | **Default reviewer**: design critique before code, code review, and the cross-module pass of an audit; best for fuzzy or judgment-heavy designs (product logic, scoring, UX rules) | Strong judgment. It found a tie bug and a cross-device state bug in the picker design. | Missed 3 deploy issues that Carbon found. On well-specified designs, Hydrogen High did about as well for less. | ~1.2% of 5h per critique; ~2x Hydrogen per token |
+| `gemini-4-neon-medium` | **Default builder**; with a vague brief run it questions-first | Its questions round found real bugs in Claude's own core | ~2x Hydrogen per token; small UI fix-ups needed | ~3% of 5h for a ~1,000-line build |
+| `gemini-4-carbon-high` | **Really big or riskiest tasks only, at most once per step** (deep review of: sync/diff on real data, migrations, deploy and rollback scripts, concurrency) | The best reviewer. It found the most serious bugs (a stale concurrent sync overwriting newer data, a catch-up merge into a days-old session, service left stopped on a failed backup), with 0 false alarms. | Slow (5-14 min) and expensive. States claims about third-party internals more confidently than the evidence allows, so verify those. On a small fixture of textbook bugs it found exactly what Hydrogen Low found (13/14) for ~50x the cost (10.6 vs 0.2 pt), so it is not worth it for routine review. | **~7-22% of the 5-hour pool; a whole-app audit of a ~40k-line app took 49% (16 min, 630k tokens in)**, ~12x Hydrogen High. Check the 5-hour pool is above ~55% before a big Carbon audit. 3 Carbon rounds were more than half the project's Gemini use. |
 | Claude Sonnet/Opus via agy (`agy models` lists them) | Occasional extra test-writing or a second reviewer from a different model family | Equal code quality, much more thorough tests (62 vs 21) | ~30x Gemini's quota per token, from a small separate pool | ~4.5% of its weekly pool per small job |
 | `gemini-pro-orchestrator*` | Not used | — | Claude already plans and splits the work | — |
 
@@ -43,11 +49,11 @@ The effort level is part of the model ID (`-low`, `-medium`, `-high`, `-xhigh`).
 
 This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per feature:
 1. **Claude writes a short design note** to a file (`notes/<step>-design.md`): goal, data, rules, edge cases and files. Calibrate any rule tables on real data first; a reviewer can't see data problems.
-2. **Critique:** Hydrogen High, `--mode plan`. Escalate to Neon High if the design is fuzzy, and add Carbon High if this step holds the riskiest logic of the project.
+2. **Critique:** Neon High, `--mode plan` (Hydrogen High when the pool is tight and the design is precise). Add Carbon High only if this step holds the riskiest logic of the project.
    - Ask Gemini for numbered points, each marked "must fix" or "suggestion".
    - Claude accepts or rejects each one, and tells the user where Gemini changed its mind and where it disagreed.
    - Update the design note before building, so a stale note doesn't cause false alarms.
-3. **Build:** Hydrogen Medium, `--mode accept-edits --pytest`, on a clean git tree.
+3. **Build:** Neon Medium (Hydrogen Medium as the budget option), `--mode accept-edits --pytest`, on a clean git tree.
    - The brief points at the design note and lists every file to read and touch.
    - It says what the tests must cover, and asks Gemini to report its deviations.
    - If the brief is vague, run a questions-first turn in `--mode plan`, answer it, then build in the same conversation.
@@ -68,7 +74,7 @@ This cost about 4% of Claude's 5-hour window plus about 4% of Gemini's per featu
 - In the experiment, after a whole project of per-step reviews:
   - Hydrogen High found 8 real issues (4 min, 1.5% of the 5-hour pool).
   - Carbon High found 15 real issues, 0 false alarms, 10 of them new (14 min, **22% of the 5-hour pool**, 6% weekly) — 18 distinct real issues between them.
-- So use Hydrogen High mid-project, and Carbon High once at the end, when the 5-hour pool has room.
+- So use Neon High mid-project (Hydrogen High as the budget option), and add Carbon High once at the end only for a really big or risky app, when the 5-hour pool has room (see the Carbon budget rules below).
 - **Big apps (tested 2026-12-17, ~41k lines, 6 rounds):** split the audit by area: one Hydrogen High round each, plus
   Neon High on judgment-heavy behavior and rule logic. Area rounds that pull in whole files to follow calls can read
   ~1M tokens (~10% of the 5-hour pool each).

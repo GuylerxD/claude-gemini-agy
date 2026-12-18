@@ -9,9 +9,10 @@ I pay for both Claude and Gemini, so **use Gemini on every project by default**,
 **Before the first agy call in a session, load the `gemini-agy` skill**: model guide, workflow, helper and gotchas. Run agy through the helper: `python ~/.claude/agy/agy_run.py <label> --model <id> --mode plan|accept-edits --prompt <file> [--conversation <id>] [--pytest]`.
 
 ### Which model for which job (you choose; no need to ask me)
-- **Build:** `gemini-4-hydrogen-medium` (default), with `--mode accept-edits --pytest`. Use `gemini-4-neon-medium` with a questions-first turn when the brief is vague.
-- **Design critique before code:** `gemini-4-hydrogen-high` (default). Use `gemini-4-neon-high` for fuzzy, judgment-heavy designs.
-- **Deep review of the riskiest logic:** `gemini-4-carbon-high`, at most once per step. It's the best reviewer, but costs ~12x Hydrogen.
+Pair the tiers: a Sonnet-class Claude works with Neon, an Opus-class advisor with Carbon, and Hydrogen is the light tier.
+- **Build:** `gemini-4-neon-medium` (default), with `--mode accept-edits --pytest`; run it questions-first when the brief is vague. `gemini-4-hydrogen-medium` is the budget option for precise specs.
+- **Design critique and code review:** `gemini-4-neon-high` (default). `gemini-4-hydrogen-high` is the budget option.
+- **Really big or riskiest tasks only:** `gemini-4-carbon-high`, at most once per step, after checking the 5-hour pool. It's the best reviewer, but costs ~12x Hydrogen High.
 - **Trivia and probes:** `gemini-4-hydrogen-low`.
 - **Claude via agy** (separate small pool, ~30x Gemini's cost): only for occasional extra tests or a second reviewer.
 
@@ -26,7 +27,7 @@ I pay for both Claude and Gemini, so **use Gemini on every project by default**,
   5. Claude verifies by measuring, not by reading every line
   6. Gemini fixes its own work, in the same conversation (`--conversation <id>`)
   7. commit
-- **End of a project:** a whole-app audit (Hydrogen High mid-project, Carbon High once at the end). Verify each finding.
+- **End of a project:** a whole-app audit (Neon High mid-project, Carbon High once at the end only if the app is big or risky). Verify each finding.
 - **Fresh Claude session per step:** long context is the biggest Claude cost.
 - **Tell me** what you delegated, to which model, each round's conversation id (I watch in `agy --hub`), and a short per-model review per step.
 
