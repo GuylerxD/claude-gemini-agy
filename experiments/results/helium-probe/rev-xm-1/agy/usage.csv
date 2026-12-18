@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-18T22:34:54,rev-xm-1,gemini-helium-medium,plan,0,24,SUCCESS,79de68f5-979f-4a9c-b223-ef2ad03d49fd,15595,6911,4791,10291,34.55,33.55,51.06,51.06

@@ -9,11 +9,11 @@ I pay for both Claude and Gemini, so **use Gemini on every project by default**,
 **Before the first agy call in a session, load the `gemini-agy` skill**: model guide, workflow, helper and gotchas. Run agy through the helper: `python ~/.claude/agy/agy_run.py <label> --model <id> --mode plan|accept-edits --prompt <file> [--conversation <id>] [--pytest]`.
 
 ### Which model for which job (you choose; no need to ask me)
-Pair the tiers: a Sonnet-class Claude works with Neon, an Opus-class advisor with Carbon, and Hydrogen is the light tier.
-- **Build:** `gemini-4-neon-medium` (default), with `--mode accept-edits --pytest`; run it questions-first when the brief is vague. `gemini-4-hydrogen-medium` is the budget option for precise specs.
-- **Design critique and code review:** `gemini-4-neon-high` (default). `gemini-4-hydrogen-high` is the budget option.
-- **Really big or riskiest tasks only:** `gemini-4-carbon-high`, at most once per step, after checking the 5-hour pool. It's the best reviewer, but costs ~12x Hydrogen High.
-- **Trivia and probes:** `gemini-4-hydrogen-low`.
+Pair the tiers: a Sonnet-class Claude works with Neon, an Opus-class advisor with Carbon, and Helium (successor to Hydrogen, 2026-12-18) is the light tier.
+- **Build:** `gemini-4-neon-medium` (default), with `--mode accept-edits --pytest`; run it questions-first when the brief is vague. `gemini-helium-medium` is the budget option for precise specs.
+- **Design critique and code review:** `gemini-4-neon-high` (default). `gemini-helium-high` is the budget option.
+- **Really big or riskiest tasks only:** `gemini-4-carbon-high`, at most once per step, after checking the 5-hour pool. It's the best reviewer, but costs ~12x Helium/Hydrogen High.
+- **Trivia and probes:** `gemini-helium-low`.
 - **Claude via agy** (separate small pool, ~30x Gemini's cost): only for occasional extra tests or a second reviewer.
 
 ### How we work

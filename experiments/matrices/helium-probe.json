@@ -1,0 +1,69 @@
+{
+ "note": "Helium probe (2026-12-18): same fixtures as suite1, with a same-day Hydrogen Medium control for review and build. Expected ~3-4 points of the 5-hour pool.",
+ "runs": [
+  {
+   "id": "rev-hm-ctl",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-4-hydrogen-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-xl-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-helium-low",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-xm-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-helium-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-xm-2",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-helium-medium",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "rev-xh-1",
+   "kind": "review",
+   "fixture": "review-loans",
+   "model": "gemini-helium-high",
+   "mode": "plan",
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-hm-ctl",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-4-hydrogen-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-xm-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-helium-medium",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  },
+  {
+   "id": "build-xl-1",
+   "kind": "build",
+   "fixture": "build-splitbill",
+   "model": "gemini-helium-low",
+   "max_fixups": 2,
+   "timeout": "1200s"
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-18T22:42:55,build-xl-1,gemini-helium-low,accept-edits,1,21,SUCCESS,a4a84f96-5c71-4e39-9909-9a88d5d85c37,19954,5230,1338,31059,32.84,32.84,47.22,47.22
