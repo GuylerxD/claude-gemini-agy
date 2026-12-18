@@ -791,3 +791,25 @@ Lead: Claude Sonnet (all code + tests); advisor (Opus) once at the start; Gemini
 - **One wrong premise survived into the design**: "fullscreen for 2 min" was assumed testable, but the probe is X11-only and would never fire for native
   Wayland players. The review spotted it; dropping the requirement was simpler than a second probe.
 - The advisor call before building caught a blocker (the chat window's rectangle would blank the real game picture if it were not on top).
+
+## Step 7 of a desktop-pet project: per-game memory + reading a game platform's local achievement files (2026-12-19)
+
+The last step of a 7-step plan, run as a fresh background session. Lead: Claude Sonnet (design, wiring, the file parser, tests); advisor (Opus) once at
+the start; Gemini built one pure module from a precise spec and reviewed the final diff.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| build (~390-line pure state machine + 190-line test) | helium-medium, accept-edits | 63 s | 40.1k / 17.7k / 9.7k | ~1.5 | 36 of 37 own checks green on the first run; the one failure was a weak test (a state closed by a timeout made the assertion trivially true), not the module |
+| diff review | helium-high, plan | 117 s | 87.8k / 25.2k / 18.4k | ~1.2 | 17 points, 9 "must fix", nearly all real (see below); one premise wrong (a screenshot-mode path left out on purpose) |
+
+**Learned:**
+- **A precise spec with the advisor's edge cases written in (a retry must not reset the counter; a suspend is not a quit) gave a green build in one round.**
+  Helium-medium followed 20 numbered rules without drift and listed its deviations honestly. Writing the spec cost the lead more than the build cost Gemini.
+- **The review's best finds were again "two paths into one state": an event handler that ended and threw away another module's recap, and a late reply
+  about a game just left that would have split the current game's session.** Name the entry points that can run in either order in the brief.
+- **File-format claims need the real file first**: the advisor's tip to compare the newest achievement time with the file's mtime showed the platform
+  writes the stats file ~1 s after an unlock for 2 of 3 games (so "live" is plausible), and that my design note had the layout wrong (stat id / bit,
+  not one flat list). Ten minutes with a hex dump saved a parser rewrite.
+- **"Diff the set, not the file time" matters when the file also holds counters**; the reviewer found three more ways a half-written file could
+  silently lose or replay an unlock (mtime taken before a successful parse, a truncated node read as a smaller set, an unlock earned while the app was off).
+- Claude's usage for the step (Sonnet): ~45 turns, 4.7M cache-read tokens, 47.6k output.
