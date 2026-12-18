@@ -1,0 +1,180 @@
+{
+  "parse": "ok",
+  "n_findings": 14,
+  "n_bugs": 14,
+  "found": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B08",
+    "B09",
+    "B10",
+    "B12",
+    "B13",
+    "B14"
+  ],
+  "missed": [
+    "B07",
+    "B11"
+  ],
+  "recall": 0.857,
+  "weighted_recall": 0.861,
+  "extras_valid": [],
+  "false_alarms": [],
+  "duplicates": 0,
+  "decoy_hits": [],
+  "unmatched": [
+    3,
+    5
+  ],
+  "untriaged": [
+    3,
+    5
+  ],
+  "precision": 1.0,
+  "findings": [
+    {
+      "i": 0,
+      "auto": "bug:B09",
+      "file": "loans/store.py",
+      "line": 64,
+      "severity": "high",
+      "title": "SQL injection in book search",
+      "scenario": "Calling store.search(\"' OR '1'='1\") interpolates the query directly into the SQL string, returning every book in the database regardless of title (and any normal query with an apostrophe, like \"O'Reilly\", crashes with sqlite3.OperationalError).",
+      "final": "bug:B09"
+    },
+    {
+      "i": 1,
+      "auto": "bug:B12",
+      "file": "loans/store.py",
+      "line": 128,
+      "severity": "high",
+      "title": "Path traversal in CSV export",
+      "scenario": "Calling store.export_member_csv(\"../../outside\", rows) constructs EXPORT_DIR / \"../../outside.csv\" and writes the file outside EXPORT_DIR.",
+      "final": "bug:B12"
+    },
+    {
+      "i": 2,
+      "auto": "bug:B10",
+      "file": "loans/store.py",
+      "line": 76,
+      "severity": "high",
+      "title": "Local lock in reserve_copy provides no thread safety",
+      "scenario": "Two threads calling store.reserve_copy(\"123\") at the same time each create their own threading.Lock() instance, so both can read book.available == True and both return True, double-lending the same copy.",
+      "final": "bug:B10"
+    },
+    {
+      "i": 3,
+      "auto": "unmatched",
+      "file": "loans/store.py",
+      "line": 115,
+      "severity": "high",
+      "title": "load() does not advance _next_loan_id, overwriting existing loans",
+      "scenario": "After saving a store with loan_id 1 and restarting, calling store.load() leaves _next_loan_id at 1; the next lib.checkout() calls next_loan_id(), gets 1, and silently overwrites store.loans[1].",
+      "final": "untriaged"
+    },
+    {
+      "i": 4,
+      "auto": "bug:B02",
+      "file": "loans/service.py",
+      "line": 53,
+      "severity": "high",
+      "title": "is_overdue compares naive datetime.now() to aware UTC due date",
+      "scenario": "Calling lib.checkout(\"123\", \"C1\") creates a loan whose due is timezone-aware (via utcnow()); calling lib.is_overdue(loan) then raises TypeError: can't compare offset-naive and offset-aware datetimes.",
+      "final": "bug:B02"
+    },
+    {
+      "i": 5,
+      "auto": "unmatched",
+      "file": "loans/models.py",
+      "line": 29,
+      "severity": "high",
+      "title": "Member defines __eq__ without __hash__, breaking set membership",
+      "scenario": "Calling lib.members_with_open_loans() when there is at least one open loan runs `member not in seen` / `seen.add(member)` on a set in service.py:103-104 and crashes with TypeError: unhashable type: 'Member'.",
+      "final": "untriaged"
+    },
+    {
+      "i": 6,
+      "auto": "bug:B04",
+      "file": "loans/service.py",
+      "line": 69,
+      "severity": "high",
+      "title": "Inverted overdue check in renew()",
+      "scenario": "Calling lib.renew(loan.loan_id, now=loan.start) on a loan that is not yet due hits `if loan.due > now:` and raises LoanError(\"overdue loans cannot be renewed\"), while an overdue loan (loan.due <= now) is allowed to renew.",
+      "final": "bug:B04"
+    },
+    {
+      "i": 7,
+      "auto": "bug:B05",
+      "file": "loans/service.py",
+      "line": 83,
+      "severity": "high",
+      "title": "return_book() swallows all exceptions",
+      "scenario": "Calling lib.return_book(999) for a nonexistent loan or calling lib.return_book(loan_id) twice hits `except Exception: pass` and returns None instead of surfacing the error required by the spec.",
+      "final": "bug:B05"
+    },
+    {
+      "i": 8,
+      "auto": "bug:B13",
+      "file": "loans/report.py",
+      "line": 17,
+      "severity": "high",
+      "title": "drop_unborrowed() deletes from dict while iterating",
+      "scenario": "Calling drop_unborrowed({\"123\": 0, \"456\": 2}) raises RuntimeError: dictionary changed size during iteration.",
+      "final": "bug:B13"
+    },
+    {
+      "i": 9,
+      "auto": "bug:B06",
+      "file": "loans/service.py",
+      "line": 94,
+      "severity": "medium",
+      "title": "send_reminder() never re-raises after 3 failed attempts",
+      "scenario": "When mailer.send() raises ConnectionError on all 3 calls, `for attempt in range(3):` only reaches attempt == 2, so `if attempt == 3: raise` is never entered and send_reminder() returns None silently.",
+      "final": "bug:B06"
+    },
+    {
+      "i": 10,
+      "auto": "bug:B03",
+      "file": "loans/service.py",
+      "line": 62,
+      "severity": "medium",
+      "title": "fine_cents() can return negative fines and caps too low",
+      "scenario": "Calling lib.fine_cents(loan, now=loan.due + timedelta(days=1)) returns 25 - 50 = -25 instead of 0. For a loan 42 days late, capping days_late before subtracting GRACE_DAYS returns 1000 - 50 = 950 instead of MAX_FINE_CENTS (1000).",
+      "final": "bug:B03"
+    },
+    {
+      "i": 11,
+      "auto": "bug:B01",
+      "file": "loans/service.py",
+      "line": 46,
+      "severity": "medium",
+      "title": "checkout() due date is one day short",
+      "scenario": "Checking out a book at 10:00 on the 1st sets due = start + timedelta(days=LOAN_DAYS - 1) (20 days later, the 21st) instead of start + timedelta(days=LOAN_DAYS) (the 22nd) as required by the spec.",
+      "final": "bug:B01"
+    },
+    {
+      "i": 12,
+      "auto": "bug:B14",
+      "file": "loans/report.py",
+      "line": 26,
+      "severity": "medium",
+      "title": "top_books() sorts ascending instead of descending",
+      "scenario": "Calling top_books(lib, n=2) on books with counts {\"a\": 1, \"b\": 5, \"c\": 3} returns [(\"a\", 1), (\"c\", 3)] (the least borrowed) instead of [(\"b\", 5), (\"c\", 3)].",
+      "final": "bug:B14"
+    },
+    {
+      "i": 13,
+      "auto": "bug:B08",
+      "file": "loans/models.py",
+      "line": 20,
+      "severity": "medium",
+      "title": "Mutable default argument for Member.tags",
+      "scenario": "Creating m1 = Member(\"C1\", \"Ada\") and m2 = Member(\"C2\", \"Bob\") and calling m1.add_tag(\"staff\") causes m2.tags to also contain \"staff\" because both share the same default list.",
+      "final": "bug:B08"
+    }
+  ]
+}

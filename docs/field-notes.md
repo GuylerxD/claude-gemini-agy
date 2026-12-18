@@ -629,3 +629,45 @@ two Opus advisor calls. The long context (the session carried the whole design, 
 iterations) is the real cost driver again; the next step starts fresh.
 Honest take: Neon for build and daily review, Hydrogen High as the last cheap pair of eyes, Carbon once on the
 state-machine core: good value for 8 real fixes, but scope it to the risky file(s) only.
+
+## 2026-12-18 · A new model appears: Gemini Helium replaces Hydrogen (8-round probe)
+
+Google released Gemini Helium (a Hydrogen successor, pitched as the fast, cheap tier for subagent and high-volume
+work) and `agy models` listed it the same day: `gemini-helium-low|medium|high|xhigh` (no `minimal` level in agy; Hydrogen
+is still listed). Question: is it a safe drop-in for the light tier? The suite-1 fixtures were reused (seeded-bug review,
+precise-spec build) with a same-day Hydrogen Medium control for each, because quota accounting could have changed with
+the release. Both fixtures are at a ceiling for every model, so this can show "no worse" and cost, not "better".
+
+| Round | Model | Time | Tokens in / out / thinking | Result |
+|---|---|---|---|---|
+| review (control) | hydrogen-medium | 38 s | 16,408 / 9,139 / 7,215 | 13/14 seeded, 0 false alarms |
+| review | helium-low | 17 s | 15,350 / 3,893 / 1,969 | 13/14, 0 false alarms |
+| review | helium-medium (x2) | 24 s, 24 s | ~15.6k / 6.9k, 7.6k / 4.8k, 5.4k | 13/14 each, 0 false alarms |
+| review | helium-high | 49 s | 15,702 / 14,913 / 12,114 | 13/14, 2 extras (19 findings) |
+| build (control) | hydrogen-medium | 45 s | 24,625 / 8,908 / 4,604 | 68/68 hidden tests, 15 own tests |
+| build | helium-medium | 29 s | 22,285 / 7,633 / 2,789 | 68/68, 20 own tests |
+| build | helium-low | 21 s | 19,954 / 5,230 / 1,338 | 68/68, 15 own tests |
+
+The 8 rounds cost 4.3 points of the 5-hour pool (51.55 -> 47.22) and about 1.8 of the weekly pool. A differential fuzz of
+all three builds against the reference (20,000 random inputs each) found 0 differences.
+
+**Learned:**
+- **Quality is equal, speed and cost are a bit better.** Same 13/14 on the seeded review (everyone still misses the
+  non-atomic save), 0 false alarms, builds right first time. Helium was 20-35% faster, used 15-25% fewer output tokens
+  and 25-40% fewer thinking tokens than Hydrogen at the same level, and cost ~10-15% less per review round. Google's
+  "40% fewer tokens" claim shows up in thinking tokens, not in the total. Build quota cost was inside the reading
+  noise, so it is not claimed.
+- **The line-match scorer misled twice.** A finding about the unhashable `Member` class sits on a different line from
+  the seeded bug's anchor, so every run looked like it missed it until the findings were triaged by hand; and a finding
+  about the loan-id counter landed within 3 lines of the durability bug and was auto-credited as finding it, which
+  made the Hydrogen control look like the only model to catch it. Triage every finding, matched or not; the report
+  tables are only meaningful after that.
+- **A stale first quota reading** (57% against a real 51.6%) would have made the probe look like it cost 10 points.
+  Compare each round's own before/after readings, not a reading taken minutes earlier.
+- **Role:** Helium takes Hydrogen's slot only: precise-spec builds, fix-ups, cheap diff reviews, evidence judging,
+  probes. Neon keeps design critique and daily building; Carbon keeps the really big and risky reviews. Not tested:
+  subtle or cross-module bugs, `xhigh`, a vague brief.
+
+**Claude side (this step's session):** ~30 turns, context 37k -> 107k per turn, 2.25M cache-read tokens, 18k output,
+one Opus advisor call (before the design). Honest take: a cheap, mostly mechanical step; the matrix runner and its
+answer key did the work, and the effort went into reading the results critically.

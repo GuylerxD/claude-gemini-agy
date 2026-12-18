@@ -3,7 +3,7 @@
 
 Works on Windows and Linux (tested with agy 1.5.32), stdlib only. Run it from the project folder:
 
-    python ~/.claude/agy/agy_run.py <label> --model gemini-4-hydrogen-medium --mode plan --prompt notes/agy/prompts/x.md
+    python ~/.claude/agy/agy_run.py <label> --model gemini-helium-medium --mode plan --prompt notes/agy/prompts/x.md
     python ~/.claude/agy/agy_run.py <label> ... --conversation <id>      # continue the same conversation
     python ~/.claude/agy/agy_run.py <label> ... --mode accept-edits --pytest   # let it edit files and run pytest
 
@@ -175,7 +175,7 @@ def main() -> None:
 
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("label", help="short name for this exchange; also the transcript file name")
-    p.add_argument("--model", required=True, help="e.g. gemini-4-hydrogen-medium, gemini-4-carbon-high")
+    p.add_argument("--model", required=True, help="e.g. gemini-helium-medium, gemini-4-carbon-high")
     p.add_argument("--mode", required=True, choices=["plan", "accept-edits"])
     p.add_argument("--prompt", required=True, help="prompt file (UTF-8)")
     p.add_argument("--conversation", default="", help="continue this agy conversation id")

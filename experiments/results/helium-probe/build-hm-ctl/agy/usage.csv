@@ -1,0 +1,2 @@
+time,label,model,mode,pytest,secs,status,conversation,tokens_in,tokens_out,thinking,cache_read,weekly_left_before,weekly_left_after,5h_left_before,5h_left_after
+2026-12-18T22:41:08,build-hm-ctl,gemini-4-hydrogen-medium,accept-edits,1,45,SUCCESS,f316e3db-4ee8-4c41-bd46-b4a43952cd0e,24625,8908,4604,68224,33.81,32.84,48.24,48.22
