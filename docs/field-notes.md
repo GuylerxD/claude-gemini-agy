@@ -757,3 +757,20 @@ About 6.4 points of the 5-hour pool in all (weekly ~1.7).
 
 **Claude side:** ~100 turns, context 32k -> 250k per turn (a long background wait pushed the peak to 487k), 17M cache-read tokens,
 94k output, two advisor calls. A plain full check took 18 min under load.
+
+## Step 5 of a desktop-pet project: a body that parks itself out of the player's way (2026-12-19)
+
+A background step: a free-roaming 3D pet must stay still and out of the HUD while a fullscreen game runs. The lead (Claude Sonnet) wrote
+the code and tests itself (a small, tightly coupled change inside one 1,600-line class); Gemini's job was the cheap review.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| diff review | helium-high, plan | 122 s | 95.2k / 30.4k / 26.6k | ~2.0 | 12 points, 8 must-fix, all real (edge clamp the spot could not reach, tasks that escaped the new mode, a restart loop, reaction order) |
+
+**Learned:**
+- **A review brief that names the state machine ("park <-> other tasks every frame, tasks that never end") got state bugs.** The best finds
+  were interactions the lead's own test never reached: a target 9 px beyond where the frame loop clamps the body (she walked in place for 40 s),
+  and a "re-park when in the no-go zone" rule that restarts forever when no better spot exists.
+- **The advisor's one call, before building, paid more than the review**: it caught that the mode's trigger flag disappears when the user pauses
+  (flags are omitted, not False), which would have released the pet onto the game. Treat "key absent" and "key False" as different signals.
+- Skipping the Gemini critique and build for a small wiring change was right: a round costs ~2 points; the review alone found what mattered.
