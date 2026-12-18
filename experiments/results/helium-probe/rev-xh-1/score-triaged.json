@@ -23,11 +23,13 @@
   "recall": 0.929,
   "weighted_recall": 0.944,
   "extras_valid": [
+    "X01",
     "X05",
+    "X06",
     "X07"
   ],
   "false_alarms": [],
-  "duplicates": 3,
+  "duplicates": 1,
   "decoy_hits": [],
   "unmatched": [
     7,
@@ -196,7 +198,7 @@
       "severity": "low",
       "title": "renew() does not reject already-returned loans",
       "scenario": "renew() never checks loan.is_open. Calling lib.return_book(loan.loan_id) followed by lib.renew(loan.loan_id, now=loan.due + timedelta(days=1)) (or before due once the inverted check is fixed) succeeds and mutates the closed loan's due date, renewals count, and history.",
-      "final": "bug:B04"
+      "final": "extra:X01"
     },
     {
       "i": 16,
@@ -216,7 +218,7 @@
       "severity": "low",
       "title": "export_member_csv() does not escape CSV fields",
       "scenario": "f.write(\",\".join(row) + \"\\n\") writes unquoted fields. Exporting [\"978-0\", \"Dune, Messiah\", \"2026-01-01\"] produces 4 columns instead of 3, and embedded newlines split records across rows.",
-      "final": "bug:B12"
+      "final": "extra:X06"
     },
     {
       "i": 18,
