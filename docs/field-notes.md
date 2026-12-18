@@ -774,3 +774,20 @@ the code and tests itself (a small, tightly coupled change inside one 1,600-line
 - **The advisor's one call, before building, paid more than the review**: it caught that the mode's trigger flag disappears when the user pauses
   (flags are omitted, not False), which would have released the pet onto the game. Treat "key absent" and "key False" as different signals.
 - Skipping the Gemini critique and build for a small wiring change was right: a round costs ~2 points; the review alone found what mattered.
+
+## Step 6 of a desktop-pet project: a chat window that watches a game or video with you (2026-12-19)
+
+A background step: a small always-on-top chat window may keep reacting to a game / video beside it, with a free "watch together?" offer.
+Lead: Claude Sonnet (all code + tests); advisor (Opus) once at the start; Gemini only for the diff review.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| diff review | helium-high, plan | 159 s | 160.1k / 32.9k / 25.2k | ~1.4 | 15 points, 14 real (7 "must fix" were mostly real: Tk thread running subprocesses, a flag never reset, a chip that started the feature after the answer expired) |
+
+**Learned:**
+- **A review brief that names the two threads ("brain thread must never touch Tk; the UI thread must not run subprocesses") got the best find**:
+  a gating helper called from the UI loop quietly ran window-probing subprocesses on the Tk thread every 5 s. Name the thread rules in the brief.
+- **Reviewers re-read the design note as a spec**: one "must fix" was just "the note said both hooks, the diff only has one". Cheap and real.
+- **One wrong premise survived into the design**: "fullscreen for 2 min" was assumed testable, but the probe is X11-only and would never fire for native
+  Wayland players. The review spotted it; dropping the requirement was simpler than a second probe.
+- The advisor call before building caught a blocker (the chat window's rectangle would blank the real game picture if it were not on top).
