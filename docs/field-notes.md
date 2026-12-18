@@ -722,3 +722,38 @@ then once plain on the final tree was the price of touching the body drawing cod
 Honest take: Neon for the spec-able module, Hydrogen High for the diff, the advisor for the "what does the state do over a
 long time" question that no unit test written from the same spec asks. Carbon was not needed (no process-boundary risk).
 
+
+## Field note: UI-heavy step on an existing desktop app (a "polite overlay" step; Neon critique + Neon build + Helium diff review)
+
+Step 4 of a multi-step plan (fresh Claude session per step, Sonnet-class lead, one Opus advisor call before building and one before
+merging). The step: a small always-on-top window that must stay out of the way over a fullscreen game (dim, click-through
+bubble in its own window, hold chatter during action, eyes that follow the action). No live run was possible (headless session, the
+user's machine was busy gaming), so everything was checked on a private invisible compositor.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| design critique | neon-high, plan | 220 s | 44.0k / 28.6k / 22.5k | ~1.9 | 15 points, 13 must-fix, all real; reshaped the hold queue, the window lifecycle and the test plan |
+| build (pure module + tests) | neon-medium, accept-edits | 247 s | 69.2k / 39.9k / 26.3k | ~2.8 | 470-line module + 350-line test; 8 test failures, all test-side (short fixture strings counted as "tiny pops") |
+| diff review | helium-high, plan | 122 s | 68.1k / 34.4k / 31.1k | ~1.7 | 12 points, 8 real (a 30 ms re-position job that outlived its bubble, a FIFO order hole, a fading window brought back by a refresh, ...) |
+
+About 6.4 points of the 5-hour pool in all (weekly ~1.7).
+
+**Learned:**
+- **Critique a UI design for lifecycles, not looks.** Neon-high's best points were about state: a second window that must be created
+  once and hidden, a click-through shape that is lost on every re-map, a queue that released two lines on consecutive ticks and
+  overwrote the first, held lines firing while paused or in another mode. A spec-based builder would have shipped every one.
+- **Helium-high on a diff** found real ordering bugs for under 2 points, but it cannot run anything: the reviewer's "must fix" list
+  still needs the lead to reproduce or at least re-read each item (all 8 here were right; the 4 "suggestions" were mixed).
+- **The lead (not Gemini) fixed the review findings**, against the playbook's "Gemini fixes its own work in the same conversation": the fixes
+  were small edits across UI code Claude had written itself, and re-briefing cost more than the edits. The test text fixes in Gemini's
+  test file were also done by the lead. An honest cost of mixing authorship: the review catches Claude's wiring, not Gemini's module.
+- **The advisor caught a vacuous check.** "Dimmed in a game" was asserted as `alpha == min(normal, 0.45)`, but the normal idle alpha already
+  was 0.45, so the test passed while the feature did nothing. A before/after picture sheet showed the two frames identical.
+  Assert the *difference*, and look at the picture once.
+- **Running experiments directly in a worktree polluted its state directory**, which the check runner copies into its sandbox, so
+  an unrelated test failed until the state was reset. Same code passed with a clean state. Use only the project's check runner there.
+- A load-sensitive perf check failed identically on the untouched branch point while the machine was busy: compare against an
+  untouched copy before blaming (or excusing) the change.
+
+**Claude side:** ~100 turns, context 32k -> 250k per turn (a long background wait pushed the peak to 487k), 17M cache-read tokens,
+94k output, two advisor calls. A plain full check took 18 min under load.
