@@ -836,3 +836,25 @@ Skipped on purpose: the design critique round and a Gemini build, because the fe
 - Full check took 17 min on a busy device (about 7x the 2.5 min quoted); running only the failed section after a test-only fix is a fair shortcut when
   you say so.
 - Claude's usage for the step (Sonnet): about 60 turns, context grew past 200k tokens, which is why the next step starts fresh.
+
+## A second mini-game next to the first one, built in one short session (2026-12-19)
+
+Same pattern as the previous entry (pure state machine + window mixin + a 40-check test), reused for a timed "dare" game with chips and a
+forfeit. The user asked to keep tests and work short, so: one advisor call before coding, one Gemini diff review, one full check.
+Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| diff review | helium-high, plan | 97 s | 99.1k / 22.4k / 19.0k | 93.18 -> 92.40 | 13 points: 7 "must fix", all real; all 7 fixed, 3 of 6 suggestions fixed, the rest judged harmless |
+
+**Learned:**
+- **The advisor again caught a premise before any code**: the planned trigger (the second touch) could never fire because the existing
+  handler had already taken the first one. Reading the sibling feature's own test (it forces the odds to "no" and shows the old handler
+  starting) was the evidence.
+- **Delayed UI bits need a generation number.** The review found three separate bugs of one kind (a chip row, a spoken line, a second timer
+  chain showing up after the game had moved on or ended). One counter, bumped on every step and on every end, fixed all three; a plain "is the
+  game still on" check does not, because a new game can already be on.
+- **A state machine's own timeout must tell the window.** The pure class ended itself after a timeout, so the window never ran its cleanup
+  (held pose, prompt note, chips). Put "the state ended by itself" in a flag the window reads.
+- **A test that ends in `or last == X` passes for any list ending in X**: the review caught a no-op assertion.
+- Claude's usage for the step (Sonnet): ~35 turns, context peaked ~175k tokens.
