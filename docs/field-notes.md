@@ -813,3 +813,26 @@ the start; Gemini built one pure module from a precise spec and reviewed the fin
 - **"Diff the set, not the file time" matters when the file also holds counters**; the reviewer found three more ways a half-written file could
   silently lose or replay an unlock (mtime taken before a successful parse, a truncated node read as a smaller set, an unlock earned while the app was off).
 - Claude's usage for the step (Sonnet): ~45 turns, 4.7M cache-read tokens, 47.6k output.
+
+## A small local mini-game hooked in front of an input handler, in a desktop-pet project (2026-12-19)
+
+One small feature (a pure state machine plus a window mixin, ~250 lines and a 130-line test), run as a fresh background session; the user asked to
+keep tests and work short. Lead: Claude Sonnet (design, code, tests); advisor (Opus) twice (before coding, before merging); Gemini only reviewed.
+Skipped on purpose: the design critique round and a Gemini build, because the feature was small and the lead had the whole input path in context.
+
+| Round | Model | Time | Tokens in / out / thinking | Pool (5 h) | Result |
+|---|---|---|---|---|---|
+| diff review | helium-high, plan | 96 s | 107.6k / 19.4k / 15.5k | 93.91 -> 92.75 | 12 points: 7 "must fix", all real; 11 applied, 1 left on purpose (a counter bumped before the new hook, low risk) |
+
+**Learned:**
+- **The review's best finds were again "a second path into the same state"**: a spam threshold in the existing handler skipped the new hook on the 5th
+  click and leaked into the other mini-game, and a different input zone could start that other game while this one was still running. Name the
+  existing handler's early-outs in the brief.
+- **Cleanup on every exit was the biggest class**: window closed mid-game, a setting turned to zero mid-game, a timeout that skipped the cooldown, delayed
+  callbacks firing into a closed window or a later game. A checklist "list every way this state can end and what each one resets" would have caught these before review.
+- **The advisor's best catch was a premise, not a bug**: the existing mini-game already consumed every input event that the new feature wanted, so a
+  "second touch" trigger would almost never have fired. The hook had to move in front of the existing handler, and the trigger to the first touch.
+- **A new key in a shared table broke an old test that compared the whole table**: iterate the table in tests only where it should be exhaustive.
+- Full check took 17 min on a busy device (about 7x the 2.5 min quoted); running only the failed section after a test-only fix is a fair shortcut when
+  you say so.
+- Claude's usage for the step (Sonnet): about 60 turns, context grew past 200k tokens, which is why the next step starts fresh.
