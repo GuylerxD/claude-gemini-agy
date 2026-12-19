@@ -858,3 +858,18 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   (held pose, prompt note, chips). Put "the state ended by itself" in a flag the window reads.
 - **A test that ends in `or last == X` passes for any list ending in X**: the review caught a no-op assertion.
 - Claude's usage for the step (Sonnet): ~35 turns, context peaked ~175k tokens.
+
+## 2026-12-19: a small "unprompted nudge" feature, one cheap diff review
+- Rounds: 1 diff review (`gemini-helium-high`, plan mode, ~600-line patch incl. a new test file): 161 s, tokens in ~205k / out ~30k / thinking ~25k,
+  Gemini pool 5 h 100 -> 97.2 (about 2.8 pts, more than the 0.45 pt the playbook lists for a ~350-line review: the patch was bigger and the
+  agent read extra files to follow calls), weekly 29.7 -> 28.3.
+- Claude's side (Sonnet): 48 turns, context peaked ~200k tokens.
+- What Gemini found: 5 real defects, 0 false alarms: a lost update between two threads (a bare attribute read-then-cleared on one thread while the other set it),
+  a scheduled follow-up that outlived a normal conversation, two regexes (a "stall" pattern and an existing "yes" pattern) that overlapped on polite
+  phrases, a delayed timer that was never cancelled, and a stale name in a prompt after the user switched windows. It also confirmed what was fine
+  (starvation of the old nudge, saved-state defaults, old offers unchanged), which saved Claude re-reading those paths.
+- What worked: naming the early-outs of the existing handler and the two threads in the prompt; asking for a concrete failing scenario per finding made
+  every point checkable in seconds.
+- Lesson: the user cut the verification short ("skip the full test, no time"); the review round became the main safety net, so the diff review is worth its
+  cost even on a "small, text-only" feature. Quick unit tests plus the review caught what a full run would have: the real bugs were concurrency, which tests rarely hit.
+- Lesson: a launcher that resolves to the main checkout silently tests the wrong code from a worktree; run the check module with the worktree's own interpreter.
