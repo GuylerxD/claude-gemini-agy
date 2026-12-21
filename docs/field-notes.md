@@ -873,3 +873,26 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
 - Lesson: the user cut the verification short ("skip the full test, no time"); the review round became the main safety net, so the diff review is worth its
   cost even on a "small, text-only" feature. Quick unit tests plus the review caught what a full run would have: the real bugs were concurrency, which tests rarely hit.
 - Lesson: a launcher that resolves to the main checkout silently tests the wrong code from a worktree; run the check module with the worktree's own interpreter.
+
+## 2026-12-21: four parallel lanes + one orchestrator, one integration branch (no big tests until the end)
+- Setup: four headless Claude sessions (Sonnet), each with its own worktree + branch off one integration branch, each building 1-3 small features in
+  its own new files and touching the shared "hot" files (urges / talk hook / window class line / test registry) as one contiguous block. No big test in a
+  lane, only the feature's own quick test. A fifth session (the orchestrator) merged the lanes, ran the full check once and opened the single PR.
+- Gemini: 4 rounds in total, all `helium-high` diff reviews in plan mode (one per lane), no critique, no build rounds; the weekly pool was already low
+  (~20 %, floor 12 %), so the lanes built everything themselves. Weekly pool 20 -> ~18.5 %. Reviews found 5-12 findings each, nearly all real
+  (thread races, timers outliving their scene, cleanup wiping another feature's state, a restore that lost custom state).
+- Merging: the hot-file conflicts were all "keep both sides" except the lines that must combine (a class base list, a dict literal, a defaults dict).
+  A 20-line resolver script (keep HEAD then theirs, with a per-hunk override) made the three merges mechanical; add the combined lines by hand and re-run
+  the lanes' tests right after each merge.
+- What only the integration run found (none of the lane tests could): a face list one entry too long for a new move (a registry rule), two existing
+  golden pictures changed by an earlier step whose lane had been told not to update goldens, and, by reading the gates rather than by testing,
+  features that did not know about each other (a rage-quit scene could start on top of a try-on). Fix = one shared read-only "another scene is on"
+  helper used by every start gate + a test per pair. **Lanes that each guard only against the old features will stack on each other: give the
+  orchestrator an explicit "gate matrix" step.**
+- Gotchas: (1) the default full run compares only a core set of pictures; changed pictures outside it show up only with the `--all` run, and the
+  matching `--update` must also be given `--all`, or it reports "all good" while the files stay stale. (2) Because the step touched how her body is
+  drawn, the right run was `--all` (27 min on a busy device); a default run started first had to be killed. (3) Timing checks (perf) failed only under
+  the long run's load and passed alone: re-run a perf failure alone before believing it. (4) A lane's result marker was a heading, not the agreed
+  `result:` line; the orchestrator judged "done" from the handoff text. Put the literal marker in the lane's final message AND file.
+- Claude's usage for the orchestrator (Sonnet, `claude_usage.py`): 73 turns, context 41k -> 168k, 7.3M cache-read tokens, 31k output; one advisor call
+  (before the long check), which caught the wrong-kind-of-check and the gate overlaps.
