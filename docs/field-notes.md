@@ -896,3 +896,18 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   `result:` line; the orchestrator judged "done" from the handoff text. Put the literal marker in the lane's final message AND file.
 - Claude's usage for the orchestrator (Sonnet, `claude_usage.py`): 73 turns, context 41k -> 168k, 7.3M cache-read tokens, 31k output; one advisor call
   (before the long check), which caught the wrong-kind-of-check and the gate overlaps.
+
+## 2026-12-21: two parallel lanes (a data-only feature + a state-machine feature) + one orchestrator
+- Setup: two headless Claude sessions (Sonnet) in pre-created worktrees, one orchestrator that merged them (no conflicts: lanes touched different files),
+  made one small follow-up edit the lanes had flagged for each other, ran the full check once with the "every case" flag, and opened + merged the PR.
+- Gemini: 2 rounds in total, both `helium-high` diff reviews in plan mode (one per lane), no critique or build rounds (the weekly pool was ~18 %,
+  floor 12 %; Claude built everything). Weekly pool 18.8 -> 17.9 %. The review of the data-only lane found 3 real must-fixes; the review of the
+  state-machine lane found 6 real ones (crash on an empty dict, a stale frame replayed, a callback cleared by a later list reset, a "pending" value
+  surviving an instant override). Reviews of state-machine code earn their cost every time.
+- Cross-lane handoff worked: lane A could not edit lane B's file, so it left a one-line "switch X to Y after merge" in its handoff. The orchestrator read both
+  handoffs first and applied it. Worth keeping as a convention.
+- The one integration failure: an old test that gave a scene a fixed time budget (20 simulated seconds) while the new feature inserted a ~30 s ritual
+  in front of it. Behaviour was right; the test's budget was stale. A debug copy of the test printing state every 5 s showed it in one run (cheaper than
+  reasoning). **When a new feature adds a step before an old one, grep the tests for fixed waits around the old one.**
+- Gotchas: a `--help` flag on a check script ran the whole check (no argparse): look at the module's docstring instead. Quiet-mode check output prints
+  nothing until the end; read the log's section headers to see progress rather than the output file. The full "every case" run took ~26 min.
