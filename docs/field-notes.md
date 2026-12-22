@@ -929,6 +929,20 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
   right after the first fix round paid for itself immediately.
 
+## 2026-12-22: a batch of review fixes, second third (Helium only again)
+- Setup: 7 fixes (UI timing, a helper process, small UI bugs) in a fresh session. Claude (Opus) wrote the two subtle ones (a queue for messages that wait
+  on a movement; when a helper process may quit), Gemini the five small ones, the tests and the diff review. Files were split in the brief again: no clashes.
+- Rounds: Helium Medium, 5 small fixes in 5 files (31 s, all right first time); Helium Medium, a 528-line test script from a precise spec (75 s, ran green as
+  delivered); Helium High, diff review in plan mode (121 s, 133k tokens in).
+- Gemini quota: weekly 7.51 -> 6.75, 5-hour 93.7 -> 90.6 for all three. Claude (`claude_usage.py`, near the end): 24 turns, 3.4M cache read, 180k cache
+  write, 32k output.
+- The tests: green on the new code, but on the OLD code they would have crashed on a missing method instead of failing. Claude moved the recorder down to the
+  widget level, so the real code runs on both sides (22 honest failures on the old file). One test was also flaky: the character's random idle behaviour
+  mixed its own lines in. **Tell the test writer to switch random behaviour off, and to stub at the outermost edge, not the method under test.**
+- The diff review: 7 points; taken: one real "must fix" (an old timer could end an action in the moment between arriving and speaking), a start-up race,
+  a lost hint and two test gaps. Rejected: the other "must fix" (old pacing on purpose) and points about cases that can't matter. Claude's first
+  version of the must-fix was too narrow; the extended test caught it.
+
 ## 2026-12-22: a batch of review fixes, first third (Helium only, on a nearly empty weekly pool)
 - Setup: 24 findings from an earlier code review, already checked by hand, fixed in three fresh sessions; this is the first (10 fixes in the storage / API layer).
   Claude (Opus this time) wrote the locking, merging and text-matching parts; Gemini did the small exactly specified fixes, the tests and a diff review.
