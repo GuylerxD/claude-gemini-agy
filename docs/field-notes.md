@@ -928,3 +928,20 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   made the perf section of the check fail; re-run perf alone / do not overlap jobs. (3) A tool that measures "jumps" in Euler angles reports 90-degree flips
   that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
   right after the first fix round paid for itself immediately.
+
+## 2026-12-22: a batch of review fixes, first third (Helium only, on a nearly empty weekly pool)
+- Setup: 24 findings from an earlier code review, already checked by hand, fixed in three fresh sessions; this is the first (10 fixes in the storage / API layer).
+  Claude (Opus this time) wrote the locking, merging and text-matching parts; Gemini did the small exactly specified fixes, the tests and a diff review.
+  The user allowed going under the 10% stop line for this batch.
+- Rounds: Helium Medium, 6 small fixes in 4 files (26 s, all right first time); Helium Medium, a ~340-line test script (69 s) + a follow-up in the same
+  conversation (23 s); Helium High, review of the group's diff in plan mode (148 s, 88k tokens in).
+- Gemini quota: weekly 8.84 -> 7.84, 5-hour 97.4 -> 94.4 for all four; the review was nearly all of it. One reading said "100.00 / ?": ignore such rows.
+  Claude (`claude_usage.py`, up to the end of the step): 23 turns, 3.1M cache read, 170k cache write, 31k output.
+- Claude and Gemini worked at the same time in one checkout by splitting the FILES in the brief ("don't touch these, someone else is editing them"). No clashes.
+- The tests: the first script passed as delivered; the follow-up needed three repairs: a wrong HTTP library name (Claude's brief said it, the SDK had moved on), a
+  stub set early in the script that starved a later test, and a possible flake on file-time ticks (found by the review).
+  **Check library names against the installed package before putting them in a brief.**
+- **Run new tests against the OLD code too**, in a throwaway copy: the first attempt "failed" only because of an import, which looked like proof and wasn't.
+  Once shimmed, each fix had at least one test that failed before and passed after.
+- The diff review: 8 points, 4 worth taking (one real gap in a regex, one empty-result hole, one error class forgotten in a second place, the flake), 4 rejected
+  (old behaviour that is on purpose, or needing a file state that never happens). "Must fix" labels were not a good guide: 1 of its 3 was rejected outright.
