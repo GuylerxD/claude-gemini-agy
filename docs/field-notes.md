@@ -929,6 +929,18 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
   right after the first fix round paid for itself immediately.
 
+## 2026-12-22: a batch of review fixes, last third (Helium only again)
+- Setup: 7 fixes (a UI start-up crash, lost timer events, state that must always be given back, a phrase matcher, prompt context) in a fresh session. Claude (Opus)
+  wrote the state machines and the matcher, Gemini the three small exactly specified fixes, the tests and the diff review; an Opus advisor looked at the plan and at the end.
+- Rounds: Helium Medium, 3 small fixes in 5 files (27 s, all right first time); Helium Medium, a 718-line test script from a precise spec (93 s; two repairs, both in
+  the stubs, 28 honest failures on the old code); Helium High, diff review in plan mode (245 s, 188k tokens in).
+- Gemini quota: weekly 6.75 -> 6.01, 5-hour 90.6 -> 86.7 for all three; the review was nearly all of it.
+- The diff review: 8 points, 6 taken at least partly. Best part: asked for "concrete everyday sentences the matcher gets wrong, trace the regexes, don't guess", it gave ~25, nearly all right.
+- **But fixing a matcher from a list of false positives made it too strict**: the next version refused ordinary requests the old one accepted, and neither the tests nor the review
+  saw it. The advisor did. **When you tighten a matcher, run old and new side by side on a list of real requests and look at every "old yes, new no".**
+- A review finding can name the right bug and the wrong fix: here the suggested one-line swap did nothing, because the next call had the same side effect. Follow the calls before briefing it.
+- Tk: a script that builds several windows in a row must cancel the old window's pending after() jobs; a freed callback name can be reused, and the old job then calls the wrong function.
+
 ## 2026-12-22: a batch of review fixes, second third (Helium only again)
 - Setup: 7 fixes (UI timing, a helper process, small UI bugs) in a fresh session. Claude (Opus) wrote the two subtle ones (a queue for messages that wait
   on a movement; when a helper process may quit), Gemini the five small ones, the tests and the diff review. Files were split in the brief again: no clashes.
