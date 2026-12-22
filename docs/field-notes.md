@@ -911,3 +911,20 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   reasoning). **When a new feature adds a step before an old one, grep the tests for fixed waits around the old one.**
 - Gotchas: a `--help` flag on a check script ran the whole check (no argparse): look at the module's docstring instead. Quiet-mode check output prints
   nothing until the end; read the log's section headers to see progress rather than the output file. The full "every case" run took ~26 min.
+
+## 2026-12-21: a bug sweep split between the two models (Claude: visual / pose checks, Gemini: code sweep)
+- Setup: one Sonnet session (+ Opus advisor) and three read-only Gemini rounds in plan mode, one conversation each: a Neon High scene/state-machine sweep,
+  a Helium High review of Claude's own fixes, a Helium High sweep of a second area (visual looks + wardrobe state). No Carbon (the user excluded it).
+- Gemini quota (weekly): 17.87 -> ~14.4 (about 3.5 points for ~1.0M tokens in over 3 rounds); 5-hour pool 97 -> 83. Neon High: 567 s, 15 findings for 2 points;
+  Helium High: 171-191 s, 6 and 12 findings for 0.3-0.7 points each. Claude (`claude_usage.py`, whole day-long session): 181+ turns, ~36M cache-read tokens.
+- Verification rate: Neon High 13 of 15 real (one half-right, one low value). Helium High's review of the fixes: 2 real must-fixes Claude had introduced
+  (a "release the pose" call counts as activity and wakes a sleeping character; a release inside another scene cuts it short) + 2 suggestions.
+  Helium High's second-area sweep: the most valuable finding of the day, a gating condition that is always false in one pose family, so an earlier fix
+  never ran (the user had reported the symptom twice); Claude confirmed it by evaluating the numbers in 10 lines, then by rendering before / after.
+  Rule of thumb confirmed: **when a fix "didn't work", ask Gemini to read the fix's code path for dead branches before tuning numbers.**
+- What Gemini cannot do (print mode, no commands): measure, render, look. Claude did the pose / clipping sweep with measuring tools + contact sheets and
+  used Gemini only where reading code was the cheap path. Splitting by "what needs eyes or a runtime" vs "what needs reading" worked well.
+- Gotchas: (1) Gemini can read gitignored files in the workspace: delete the API key file from a worktree before any round. (2) A heavy background job
+  made the perf section of the check fail; re-run perf alone / do not overlap jobs. (3) A tool that measures "jumps" in Euler angles reports 90-degree flips
+  that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
+  right after the first fix round paid for itself immediately.
