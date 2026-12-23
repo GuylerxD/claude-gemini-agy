@@ -14,6 +14,19 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-23: a small geometry bug (a 3D character clipping through furniture), diff + pictures reviewed by Helium High
+- Setup: one bug, one fresh session. Claude (Opus) built the fix itself (new furniture shape, a guard in the arm code) because it had to measure after every
+  try; Gemini did one review in plan mode: the diff, four source files and two contact sheets, with the coordinate system explained in the brief.
+- Round: Helium High, 255 s, 175k tokens in, 64k out (58k thinking). Gemini quota: weekly 98.4 -> 97.4, 5-hour 98.6 -> 95.6. Claude (`claude_usage.py`,
+  before the final checks): 37 turns, 6.5M cache read, 233k cache write, 48k output.
+- 12 points, 6 marked "must fix". Taken: 5 (a hand teleporting between two targets, up to 95 units in one frame; the checking script running the arm
+  springs at a third of their speed; a rule that also hit two poses it shouldn't; an overlay hanging over an edge; gaps in what the script covered). Not
+  confirmed: "this can still push the hand into the desk" and "this ignores rotation" (measuring at 30 Hz found nothing) and "the chair back is see-through"
+  (misread picture).
+- **Its best find was about the test, not the code**: a check that skips drawn frames to be fast didn't move the parts that only move when drawn. After that
+  fix the numbers went from "all clear" to "up to 1.4 units", still fine, but honest.
+- **When a reviewer says "this can still happen", measure it before touching the code**: here a one-minute probe settled each claim.
+
 ## 2026-12-23: a small visual feature, one Helium High review with pictures
 - Setup: seasonal decorations for a low-poly 3D scene (a new ~190-line geometry module + small hooks + a test script). Claude (Opus) designed and built it,
   because the scene's drawing rules were already in its head; Gemini did one review in plan mode: the diff, the source files and two contact sheets (PNG).
