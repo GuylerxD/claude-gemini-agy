@@ -14,6 +14,20 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-24: nine themes for a low-poly room (Neon High critique, Helium High code review)
+- Setup: a 3D room that changes with the calendar (holidays + seasons): a small date engine, ~1,000 lines of hand-built geometry, a test for the whole year. Claude (Opus)
+  built it because every piece had to be rendered and looked at; an Opus advisor looked at the plan; Gemini did the design critique and the code review.
+- Rounds: Neon High, critique of a one-page design (393 s, 216k tokens in); Helium High, review of the finished code in plan mode (242 s, 216k tokens in).
+- Gemini quota: 5-hour 74.8 -> 70.2 (critique) and 68.8 -> 66.2 (review); weekly 91.8 -> 91.3 and 90.8 -> 90.1. Another session's rounds ran in between.
+  Claude (`claude_usage.py`, near the end): 39 turns, 8.1M cache read, 294k cache write, 82k output.
+- The critique waited behind another session's build and came when the first version was already drawn. 11 points: 5 were already done (the advisor had said the same),
+  4 taken, 2 rejected (it wanted a calendar rule changed that the plan had on purpose, and a one-frame stale color).
+- **The review was the better round for about half the price.** 12 points, 10 taken: things on a window sill that hung in the air in front of it, a prop 4 units above the floor, a
+  non-convex shape filled in by a triangle fan, layers too close for the depth buffer, and tests that could not fail. All with numbers. None of it showed in the pictures.
+- What made it that good: the brief gave the coordinates of everything nearby (lamp, shelf, sill, frame) and asked for "the numbers that prove it".
+- And the other way round: the pictures found what neither text round did (decorations on a door floating when seen from behind the wall: the new test only covered one wall).
+- Queue the critique earlier, or skip it when an advisor sees the same plan: two reviewers on one page mostly said the same things.
+
 ## 2026-12-23: a bigger visual feature (decorating a low-poly 3D room), critique by Neon High, review by Helium High
 - Setup: Claude (Opus) wrote a design note with coordinates, Neon High critiqued it, Claude built (agy can't render, and this was a look-and-adjust job), Helium High
   reviewed the finished module + diff + three contact sheets. An Opus advisor looked at the plan and at the end.
@@ -968,20 +982,6 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   made the perf section of the check fail; re-run perf alone / do not overlap jobs. (3) A tool that measures "jumps" in Euler angles reports 90-degree flips
   that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
   right after the first fix round paid for itself immediately.
-
-## 2026-12-24: nine themes for a low-poly room (Neon High critique, Helium High code review)
-- Setup: a 3D room that changes with the calendar (holidays + seasons): a small date engine, ~1,000 lines of hand-built geometry, a test for the whole year. Claude (Opus)
-  built it because every piece had to be rendered and looked at; an Opus advisor looked at the plan; Gemini did the design critique and the code review.
-- Rounds: Neon High, critique of a one-page design (393 s, 216k tokens in); Helium High, review of the finished code in plan mode (242 s, 216k tokens in).
-- Gemini quota: 5-hour 74.8 -> 70.2 (critique) and 68.8 -> 66.2 (review); weekly 91.8 -> 91.3 and 90.8 -> 90.1. Another session's rounds ran in between.
-  Claude (`claude_usage.py`, near the end): 39 turns, 8.1M cache read, 294k cache write, 82k output.
-- The critique waited behind another session's build and came when the first version was already drawn. 11 points: 5 were already done (the advisor had said the same),
-  4 taken, 2 rejected (it wanted a calendar rule changed that the plan had on purpose, and a one-frame stale color).
-- **The review was the better round for a third of the price.** 12 points, 10 taken: things on a window sill that hung in the air in front of it, a prop 4 units above the floor, a
-  non-convex shape filled in by a triangle fan, layers too close for the depth buffer, and tests that could not fail. All with numbers. None of it showed in the pictures.
-- What made it that good: the brief gave the coordinates of everything nearby (lamp, shelf, sill, frame) and asked for "the numbers that prove it".
-- And the other way round: the pictures found what neither text round did (decorations on a door floating when seen from behind the wall: the new test only covered one wall).
-- Queue the critique earlier, or skip it when an advisor sees the same plan: two reviewers on one page mostly said the same things.
 
 ## 2026-12-23: a visual redesign of a low-poly character (Neon High critique, Helium High diff review)
 - Setup: new face texture, new hair geometry and three hairstyles for a small 3D character. Claude (Opus) built it, because every change had to be rendered and
