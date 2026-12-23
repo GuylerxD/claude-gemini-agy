@@ -14,6 +14,18 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-23: a small visual feature, one Helium High review with pictures
+- Setup: seasonal decorations for a low-poly 3D scene (a new ~190-line geometry module + small hooks + a test script). Claude (Opus) designed and built it,
+  because the scene's drawing rules were already in its head; Gemini did one review in plan mode: the diff, the source files and two contact sheets (PNG).
+- Round: Helium High, 151 s, 75k tokens in, 40k out (36k thinking). Gemini quota: weekly 98.79 -> 97.78, 5-hour 100.00 -> 97.99.
+  Claude (`claude_usage.py`, near the end): 18 turns, 2.6M cache read, 198k cache write, 34k output.
+- The review: 8 points, all of them true, 7 worth fixing (objects clipping into each other, one drawn in the wrong order, one that disappears seen from the side, a
+  gap in the test), 1 harmless. Claude had looked at the same pictures and called them fine.
+- **What worked: give it the coordinates AND the picture.** It worked out the overlaps from the numbers in the code, then named the picture and angle where each shows.
+  The facts about the drawing order in the brief (which axis points down, what paints over what) were needed for that.
+- What it missed: after the fixes, a piece of floor painting over an object was still visible; Claude found that one by zooming into a crop. Send zoomed crops, not only
+  the contact sheet.
+
 ## 2026-12-18 · Policy change: pair the tiers (Sonnet with Neon, Opus with Carbon)
 
 **What changed:** until now Hydrogen was the everyday Gemini model and Carbon was kept for the riskiest step. The
