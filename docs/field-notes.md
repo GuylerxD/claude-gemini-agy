@@ -14,6 +14,22 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-24: a picker for four hairstyles on a low-poly character (Neon High critique, Neon Medium build, Helium High review)
+- Setup: the drawing existed; left were a saved setting, a UI row, a tool for the character's own AI, a small animation, three geometry fixes and a frame-time budget (+10 %).
+  Claude (Opus) did the geometry and the speed work, Gemini the rest and the test script, both at the same time in one checkout with the FILES split in the brief. No clashes. An Opus advisor
+  read the plan too.
+- Rounds: Neon High, design critique (421 s, 256k tokens in); Neon Medium, build across 13 files + a ~300-line test (254 s); Neon Medium, fix-up of 5 points in the same conversation (65 s);
+  Helium High, review of the 1,570-line diff in plan mode (162 s, 274k tokens in).
+- Gemini quota: 5-hour 86.4 -> 80.9 (critique), 80.9 -> 74.8 (build), 70.2 -> 68.8 (fix), 65.7 -> 63.3 (review); weekly 94.8 -> 89.4 with another project's rounds in between.
+  Claude (`claude_usage.py`, near the end): 67 turns, 16.4M cache read, 329k cache write, 66k output. One long session: context grew to ~350k, most of the cost.
+- **The critique earned its price**: 11 points, most with computed numbers: a lost-update race between two threads, a UI page that would have grown by 30 px, a formula that shortened a
+  hanging tail by 16-19 %, a name cut at its first word, a mesh hole. Its triangle budget was off (it took +10 % of the hair's triangles, the brief meant frame time).
+- The build ran on the first try, 72 of 74 checks green; the 2 red ones were the test's own miscount. Claude found one real bug by reading: a name compared exactly, though variants carry a suffix.
+- The cheap review: 6 points, 4 taken (a queued call overwriting a newer click, a setting lost behind a try/except, a degenerate axis, a pose that only looked wrong in one stance), 1 disproved by
+  pictures although it said "very sure", 1 about test gaps, partly taken.
+- **Measuring speed next to a running game:** a first timing table said +15 to +30 %; it was biased (the baseline always ran first, one round). Alternating pairs in separate processes gave
+  +8 to +14 %, and `perf stat -e instructions:u` agreed within a few %. Fix the measurement before trimming anything.
+
 ## 2026-12-24: nine themes for a low-poly room (Neon High critique, Helium High code review)
 - Setup: a 3D room that changes with the calendar (holidays + seasons): a small date engine, ~1,000 lines of hand-built geometry, a test for the whole year. Claude (Opus)
   built it because every piece had to be rendered and looked at; an Opus advisor looked at the plan; Gemini did the design critique and the code review.
