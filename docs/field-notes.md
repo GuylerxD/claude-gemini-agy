@@ -14,6 +14,21 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-23: a bigger visual feature (decorating a low-poly 3D room), critique by Neon High, review by Helium High
+- Setup: Claude (Opus) wrote a design note with coordinates, Neon High critiqued it, Claude built (agy can't render, and this was a look-and-adjust job), Helium High
+  reviewed the finished module + diff + three contact sheets. An Opus advisor looked at the plan and at the end.
+- Rounds: Neon High critique (298 s, 60k in, 41k out); Helium High review (236 s, 143k in, 68k out); one wasted Neon High round (14 s).
+- Gemini quota: weekly 97.4 -> 94.8, 5-hour 95.6 -> 86.4 for all three (readings between rounds drift, other use may be in there).
+- **The wasted round: the design note sat in a folder that is a symlink out of the workspace. Reading it was denied, which silently ended the turn.** Paste such a file
+  into the prompt, or keep it inside the workspace. Git worktrees with linked folders walk right into this.
+- The critique: 17 points, 12 marked "must fix", nearly all right and with numbers. Best: which wall a light is counted to, a cached mesh that would have kept
+  its first color forever, floor pieces overlapping by 13 units, a theme API that missed the spots people really see. It over-labels "must fix".
+- The review: 11 points, 9 taken at least partly. Best: clock hands mirrored because the wall is seen from the other side, a glow drawn after the code that asks about it, petals
+  1.3 units past a hinge. Asked to compute coordinates, it does, and those were right.
+- What only pictures showed (both models and the numbers missed it): lines shining through a door from some angles. Long flat triangles have inexact depth, so
+  "1.4 units apart" was not enough. **Render the last fixes again, by day, from several angles: the late ones are the ones nobody looked at.**
+- Claude (`claude_usage.py`, near the end): ~60 turns, 13M cache read, 306k cache write, 90k output. Pictures are what filled the context.
+
 ## 2026-12-23: a small geometry bug (a 3D character clipping through furniture), diff + pictures reviewed by Helium High
 - Setup: one bug, one fresh session. Claude (Opus) built the fix itself (new furniture shape, a guard in the arm code) because it had to measure after every
   try; Gemini did one review in plan mode: the diff, four source files and two contact sheets, with the coordinate system explained in the brief.
