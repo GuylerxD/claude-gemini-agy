@@ -954,6 +954,18 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   that are only a representation change: film one example before trusting a flood of flags. (4) Reviewing the diff of your own fixes with the cheap model
   right after the first fix round paid for itself immediately.
 
+## 2026-12-23: a visual redesign of a low-poly character (Neon High critique, Helium High diff review)
+- Setup: new face texture, new hair geometry and three hairstyles for a small 3D character. Claude (Opus) built it, because every change had to be rendered and
+  looked at, and print mode can't render. Gemini did the design critique and the diff review.
+- Rounds: Neon High, critique of a one-page design (156 s, 39k tokens in); Helium High, review of a ~650-line diff in plan mode (176 s, 174k tokens in).
+- Gemini quota: 5-hour 92.7 -> 91.3 (critique) and 91.0 -> 89.0 (review); weekly 96.7 -> 95.8 with another session's rounds in between.
+  Claude (`claude_usage.py`, near the end): 36 turns, 6.8M cache read, 287k cache write, 57k output. Pictures made the context grow fast.
+- The critique: 12 points. It arrived late (the lock was held by another session), so Claude had already built most of it. Best point: swinging tails had no skull
+  collider. It also found an older bug nobody asked about (colliders the physics silently skips). Its lighting "must fix" was rejected after looking at renders.
+- The review: 10 points, 4 fixed at once (a tube that collapses at one angle, a shadow painted outside the eye, a ribbon that can flip inside out, tails that
+  ignored the head's turn), 3 kept for the next step. None of the four showed in the test pictures at first glance.
+- **For visual work: pictures find what looks wrong, the text review finds the angles you didn't render. Use both.** Queue the critique before starting to build.
+
 ## 2026-12-22: a batch of review fixes, last third (Helium only again)
 - Setup: 7 fixes (a UI start-up crash, lost timer events, state that must always be given back, a phrase matcher, prompt context) in a fresh session. Claude (Opus)
   wrote the state machines and the matcher, Gemini the three small exactly specified fixes, the tests and the diff review; an Opus advisor looked at the plan and at the end.
