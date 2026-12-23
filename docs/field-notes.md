@@ -14,6 +14,18 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-24: 17 small daily themes for the same low-poly room (one Helium High code review)
+- Setup: a second, smaller theme layer that changes every day: a date picker, ~1,000 lines of hand-built geometry (about 70 little props), a test. Claude (Opus) built it, rendering and
+  looking at everything; an Opus advisor read the plan, so the design critique by Gemini was skipped (last time both said much the same).
+- Round: Helium High, review of the finished code in plan mode (198 s, 244k tokens in, 48k thinking). Quota: 5-hour 63.3 -> 60.7, weekly 89.4 -> 88.0.
+  Claude (`claude_usage.py`, near the end): 35 turns, 8.3M cache read, 331k cache write, 100k output.
+- **The best cheap review so far: 14 points, 13 taken in full or in part, no false alarm.** With the coordinates and the meaning of each drawing helper in the brief ("a limb is an OPEN tube"), it
+  computed what pictures at normal size don't show: a surface floating 1.2 units over its box, dots buried 2.7 units inside a hat, seeds 3.7 units in front of a berry, a dozen open tube
+  ends, a low sun still visible under rain clouds in one season at one hour. Plus two cached values that could expire at different moments, and holes in the test.
+- What Claude's own test had found before that: colors that would have glowed at night, parts outside their place. What only looking found: a pixel alien that read as a Christmas tree.
+  Three different nets, hardly any overlap.
+- **Give a reviewer that can't run code the numbers and helper semantics, and ask for the numbers back.** Every claim could then be checked in a line of arithmetic.
+
 ## 2026-12-24: a picker for four hairstyles on a low-poly character (Neon High critique, Neon Medium build, Helium High review)
 - Setup: the drawing existed; left were a saved setting, a UI row, a tool for the character's own AI, a small animation, three geometry fixes and a frame-time budget (+10 %).
   Claude (Opus) did the geometry and the speed work, Gemini the rest and the test script, both at the same time in one checkout with the FILES split in the brief. No clashes. An Opus advisor
