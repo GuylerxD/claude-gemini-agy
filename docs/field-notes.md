@@ -1078,3 +1078,19 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   Once shimmed, each fix had at least one test that failed before and passed after.
 - The diff review: 8 points, 4 worth taking (one real gap in a regex, one empty-result hole, one error class forgotten in a second place, the flake), 4 rejected
   (old behaviour that is on purpose, or needing a file state that never happens). "Must fix" labels were not a good guide: 1 of its 3 was rejected outright.
+
+## 2026-12-25: texture patterns in a small 3D renderer (Neon High critique, Helium High diff review; Claude Opus wrote the code)
+- Setup: patterns on a low-poly character's clothes, including a simulated cloth, in two drawers (GPU + a software fallback). Claude wrote the code itself: the result is
+  judged by eye, and Gemini can't see renders in print mode.
+- Rounds: Neon High, critique of the design note before any code (354 s, 132k tokens in, 52k out); Helium High, review of the finished diff (201 s, 133k in, 53k out).
+  A first critique round was lost (14 s): the design note sat in a folder that is a **symlink to outside the workspace**, so the read was denied and the turn ended
+  empty. **Paste the note into the prompt when notes live behind a symlink.**
+- Gemini quota: weekly 84.20 -> 81.77, 5-hour 49.45 -> 43.38 for all three. Claude (`claude_usage.py`, before the wrap-up): 34 turns, 6.8M cache read, 261k cache
+  write, 66k output.
+- The critique: 14 points. Most were taken before a line was written: a stale texture size when a GPU node is reused (an old bug, invisible while all textures had
+  the same size), an effect that would have painted over the pattern, a limb whose pattern would have snapped around. One was wrong: it averaged a texture
+  density over the whole body where only the front matters. The cloth worked in both drawers on the first render.
+- The diff review: 7 points, 3 "must fix". The best was a real crash in a rare state (a garment pulled to its shortest, an unset variable) that ~100 rendered pictures
+  hadn't hit. 5 taken, 2 cosmetic ones skipped.
+- A full test run took 27 minutes with a game open, and its one failure was old: the test didn't switch off a random feature added the day before. Running it on a clean
+  copy of the main branch settled that in a minute.
