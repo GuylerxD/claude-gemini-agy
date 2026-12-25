@@ -1117,3 +1117,15 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
 - It read the main branch while the feature built on an unmerged branch, so it said one code path "doesn't exist yet": **say which branch the
   workspace is, or run the round from the branch's worktree.**
 - After the fixes, a brute-force test (544 textures: every undergarment x 4 strengths x an existing wet effect) passed first time.
+
+## 2026-12-25: finishing a clothing batch (one Helium High review of the whole branch diff; Claude Opus wrote the code)
+- Setup: the last step of a clothing feature for a small 3D character: ~10 new outfit entries, a date-based season rule, two new "layer" items worn over others, tests.
+  Gemini got one round: a review of the branch diff (~800 lines pasted into the prompt), with four areas named: the low-detail / fallback drawer, taking clothes off,
+  the season rule's callers, and combining layers with other items.
+- Round: Helium High, plan mode, 169 s, 230k tokens in, 41k out, 36k thinking. Gemini quota: weekly 78.64 -> 78.62, 5-hour 87.18 -> 84.74.
+  Claude (`claude_usage.py`, whole session): 67 turns, 7.8M cache read, 144k cache write, 38k output.
+- 11 points, 7 "must fix". 8 taken: a layer item silently overwrote other garments when combined with the wrong base; two loose shells drawn on the same surface; a layer
+  surviving a "take it off" path; a knot drawn through the character's back when she turns (confirmed with a picture before fixing); two missing guards; a tool description
+  out of step with the new rule; a test gap. 3 left as noted small bugs; 1 rejected after reading the code (a draw-order claim that is right on purpose).
+- Naming the areas worked again: every area got an explicit "none" or findings, and the two biggest bugs came from area 4 (combinations nobody had tried).
+- **For visual claims, render a picture before fixing.** One "must fix" was only provable by turning the model around; the picture took a minute and settled it.
