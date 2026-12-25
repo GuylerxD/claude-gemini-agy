@@ -14,6 +14,19 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-25: 25 small wearable props on a low-poly character (one Helium High code review)
+- Setup: little hand-built meshes, a "sometimes, not always" random rule saved with the outfit, a menu, drawing order around a head that can turn, bend and lie down. Claude (Opus) built it and
+  looked at every pose; an Opus advisor read the plan, so no Gemini critique this time.
+- Round: Helium High, review of the ~1,850-line diff in plan mode (237 s, 499k tokens in, 44k thinking). Quota: 5-hour 58.3 -> 53.0, weekly 85.9 -> 84.6 (twice the usual price for a review:
+  the brief named 12 files to trace through, and it read them all).
+  Claude (`claude_usage.py`, near the end): 50 turns, 12.4M cache read, 459k cache write, 82k output.
+- 12 points: 7 taken in full, 2 in part, 1 rejected (a "squashed" case that the pictures show is fine), 2 were intended behavior. Best find: in ONE combination (loose top + sitting + something
+  round the neck) a layering rule put the scarf over the mouth. Claude had looked at sitting, at loose tops and at scarves, never at the three together.
+- It found that by following the numbers through four `max()` rules in a row ("48.04, then 48.05, the head stays at 12"). **For ordering rules, ask the reviewer to trace the values
+  for combinations; pictures only cover the combinations you thought of.** Each claim then took one picture to confirm.
+- Second useful kind: "who else calls this?" A scene that dressed the character twice would now roll the dice twice, and a list of part names in another module didn't know the new parts.
+- Claude's own test had green lights on all of this before the review. Same lesson as last time: test, pictures and a reading reviewer catch different things.
+
 ## 2026-12-24: 17 small daily themes for the same low-poly room (one Helium High code review)
 - Setup: a second, smaller theme layer that changes every day: a date picker, ~1,000 lines of hand-built geometry (about 70 little props), a test. Claude (Opus) built it, rendering and
   looking at everything; an Opus advisor read the plan, so the design critique by Gemini was skipped (last time both said much the same).
