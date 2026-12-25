@@ -1104,3 +1104,16 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   2 small ones were taken too, plus the tip that a variable was unused. Rejected: one "must fix" mixed up local and world axes, one needed data that doesn't exist, one was a design choice.
 - It also said which areas were clean, and named the round trips it had followed. That was useful: the saved-state code had been the worry, and new tests agreed.
 - **Ask a reviewer to check the low-detail / fallback path by name.** Claude's own pictures were nearly all of the detailed one.
+
+## 2026-12-25: a texture-only "see-through" effect (one Neon High design critique; Claude Opus wrote the code)
+- Setup: a new fabric option for a small 3D character, painted into the torso texture (no alpha in the renderer). A strict rule: only the
+  layer underneath (an undergarment) may show through, never the body. Claude wrote a ~60-line design note, Gemini critiqued it before any code.
+- Round: Neon High, plan mode, 153 s, 94k tokens in, 20k out, 18k thinking. Gemini quota: weekly 79.70 -> 79.19, 5-hour 89.09 -> 87.03.
+  Claude (`claude_usage.py`, whole session incl. planning + mock-up sheets): 62 turns, 8.2M cache read, 210k cache write, 45k output.
+- 8 points, 6 "must fix", all real and all taken in some form: blended colors can drift into the "skin" color range that another check relies on;
+  a later effect would hide the new one (fixed by ordering); **a coordinate direction in the note was inverted** (the note said "< y" where the
+  texture's y grows downward) and the "skin" source layer already held other garments; a pixel-diff threshold was fragile; validation took
+  booleans as numbers. Its suggested bigger refactor (paint the undergarment on its own RGBA layer) was cleaner but skipped as too risky.
+- It read the main branch while the feature built on an unmerged branch, so it said one code path "doesn't exist yet": **say which branch the
+  workspace is, or run the round from the branch's worktree.**
+- After the fixes, a brute-force test (544 textures: every undergarment x 4 strengths x an existing wet effect) passed first time.
