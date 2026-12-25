@@ -1126,6 +1126,6 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   Claude (`claude_usage.py`, whole session): 67 turns, 7.8M cache read, 144k cache write, 38k output.
 - 11 points, 7 "must fix". 8 taken: a layer item silently overwrote other garments when combined with the wrong base; two loose shells drawn on the same surface; a layer
   surviving a "take it off" path; a knot drawn through the character's back when she turns (confirmed with a picture before fixing); two missing guards; a tool description
-  out of step with the new rule; a test gap. 3 left as noted small bugs; 1 rejected after reading the code (a draw-order claim that is right on purpose).
+  out of step with the new rule; a test gap. 3 left as noted small bugs (one of them, a draw-order claim, looks unlikely to show).
 - Naming the areas worked again: every area got an explicit "none" or findings, and the two biggest bugs came from area 4 (combinations nobody had tried).
 - **For visual claims, render a picture before fixing.** One "must fix" was only provable by turning the model around; the picture took a minute and settled it.
