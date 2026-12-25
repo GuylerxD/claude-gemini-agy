@@ -1094,3 +1094,13 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   hadn't hit. 5 taken, 2 cosmetic ones skipped.
 - A full test run took 27 minutes with a game open, and its one failure was old: the test didn't switch off a random feature added the day before. Running it on a clean
   copy of the main branch settled that in a minute.
+
+## 2026-12-25: finishing a big visual feature (one Helium High diff review; Claude Opus wrote the code)
+- Setup: the last step of a wardrobe feature for a small 3D character: two old drawing bugs, wiring ~40 new items into saved state, seasons, and tests. Claude wrote it all (judged by eye);
+  Gemini got one round, a review of the whole branch's code diff (~1,600 lines, pasted into the prompt, with a list of what is on purpose).
+- Round: Helium High, plan mode, 197 s, 195k tokens in, 47k out. Gemini quota: weekly 80.30 -> 79.70, 5-hour 91.49 -> 89.09.
+  Claude (`claude_usage.py`, before the wrap-up): 53 turns, 12.5M cache read, 316k cache write, 51k output.
+- 9 points, 4 "must fix". One was a real bug nobody had seen: a fixed list index was right in the detailed model and wrong in the small low-detail one, so a part leaned the wrong way there.
+  2 small ones were taken too, plus the tip that a variable was unused. Rejected: one "must fix" mixed up local and world axes, one needed data that doesn't exist, one was a design choice.
+- It also said which areas were clean, and named the round trips it had followed. That was useful: the saved-state code had been the worry, and new tests agreed.
+- **Ask a reviewer to check the low-detail / fallback path by name.** Claude's own pictures were nearly all of the detailed one.
