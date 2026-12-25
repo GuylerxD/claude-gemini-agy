@@ -1129,3 +1129,14 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   out of step with the new rule; a test gap. 3 left as noted small bugs (one of them, a draw-order claim, looks unlikely to show).
 - Naming the areas worked again: every area got an explicit "none" or findings, and the two biggest bugs came from area 4 (combinations nobody had tried).
 - **For visual claims, render a picture before fixing.** One "must fix" was only provable by turning the model around; the picture took a minute and settled it.
+
+## 2026-12-25: finishing the see-through batch (one Helium High review of the branch diff; Claude Opus wrote the code)
+- Setup: the last step of the "see-through" clothing batch above: ~18 new clothing entries, 6 outfits, two new numeric fields (the see-through strength and a
+  neckline depth whose 0 must reproduce the old drawing exactly), a season rule, a merge with another batch. Gemini got the diff (~400 lines) as a file in the
+  workspace, the list of files it may open, and the hard rule (never the body through the fabric) named first.
+- Round: Helium High, plan mode, 127 s, 182k tokens in, 31k out, 28k thinking. Gemini quota: weekly 79.04 -> 78.04, 5-hour 100.00 -> 97.99.
+  Claude (`claude_usage.py`, this session so far): 37 turns, 3.0M cache read, 92k cache write, 17k output.
+- 10 points, 0 "must fix": it walked the hard rule (masking order, clamping, cache key, the spice-off switch, the old-math identity) and said plainly nothing broke it.
+  4 suggestions taken (two missing clamps, two fields missing from a "did the top change" key list, the model's prompt not saying a season-only outfit is out of season);
+  3 left as small noted bugs (a double darken when two effects stack, 8-bit rounding in a 2-pixel blur halo, full strength at any nonzero spice level: by design).
+- "Say plainly if you find nothing serious" got a clean "no must fix" instead of padded must-fixes. Splitting the diff into a file (not the prompt) kept the brief short.
