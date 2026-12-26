@@ -14,6 +14,21 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-26: a test runner that picks tests by changed files (Neon High critique, Helium High code review)
+- Setup: an app with ~90 slow hidden checks and one long script that nearly always ran them all. New: a map from files to areas, a parallel runner with a throwaway copy per
+  worker, reuse of recent greens, a fake clock for window tests. Claude (Opus) built it, two Claude subagents sped up slow tests; Gemini read the design first and the code last.
+- Rounds: Neon High critique, plan mode (267 s, 41k in, 32k thinking): 5-hour 93.9 -> 91.7, weekly 67.6 -> 67.1. Helium High code review, plan mode (168 s, 48k in, 34k thinking):
+  5-hour 84.0 -> 82.6, weekly 66.7 -> 65.8. One 11 s false start (~1% of the 5-hour pool): the design file sat behind a symlink that leaves the workspace, so the read was denied.
+  **A symlinked notes folder counts as outside the workspace; put the brief's files in real folders.**
+  Claude (`claude_usage.py`, near the end, without the subagents): 75 turns, 15.3M cache read, 498k cache write, 131k output.
+- Critique: 12 points, nearly all taken, before a line was written (what must never be reused, which files must count as "everything").
+- Code review: 12 points: 10 taken in full or in part, 1 rejected, 1 not worth it. Best finds: a stopped run left its children and temp folders behind, a full run on uncommitted
+  files counted as proof for a commit, and a green made under other environment settings was reused for the normal ones.
+- The rejected one was a confident claim about a GUI toolkit ("timers of a closed widget still run"): half right for the C library, wrong for the Python wrapper, which deletes the callback.
+  **Claims about library internals: check them, every time.**
+- What the review led to matters more than the fixes: a small test that runs the runner on a toy project (a failure is never green, a killed run cleans up). **For tooling, ask the
+  reviewer "how could a failure end up green?" and turn each answer into a test.**
+
 ## 2026-12-25: 25 small wearable props on a low-poly character (one Helium High code review)
 - Setup: little hand-built meshes, a "sometimes, not always" random rule saved with the outfit, a menu, drawing order around a head that can turn, bend and lie down. Claude (Opus) built it and
   looked at every pose; an Opus advisor read the plan, so no Gemini critique this time.
