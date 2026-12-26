@@ -1185,3 +1185,17 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
 - For a "changes nothing" refactor, hash every corner of the mesh on both checkouts. It took 8 minutes unattended and ended the discussion.
 - One Claude subagent (180k tokens, 7 minutes) got an experiment instead of a review: "ease between 20 pairs of poses with the new skeleton and measure what goes wrong". It came back with the two
   kinds of transition that fail, how badly, and a tested fix for each. That is worth more to the next step than another list of opinions.
+
+## 2026-12-27: a new motion layer for a 3D character (one Neon High design critique, one Neon High code review in the same conversation; Claude Opus wrote the code)
+- Setup: joint-based transitions for a standing character (every joint = an offset that springs back to zero on top of the pose), real steps when she turns, behind a switch that is off by default.
+  Claude wrote the design note, sent it to critique and started building at the same time; two measuring tools (old against new, in numbers and in pictures) came right after the first version.
+- Rounds: `critique`, Neon High, plan mode, 359 s, 173k tokens in, 48k out, 40k thinking: weekly 63.49 -> 62.42 (the 5-hour pool reset in the middle).
+  `review`, Neon High, same conversation, 595 s, 293k in, 136k out, 124k thinking (cumulative): weekly 62.37 -> 60.91, 5-hour 97.33 -> 91.28.
+  Claude (`claude_usage.py`, near the end, no subagents): 51 turns, 12.5M cache read, 333k cache write, 90k output, about an hour.
+- Critique: 12 points, all marked "must fix". About half were already handled in the code or not a problem there; 4 were taken. Marking everything "must fix" makes the mark worthless: ask for a ranking instead.
+- Code review: 10 points, 9 marked "certain"; 9 taken (some with a different fix). The best one: a gesture started at the end of an update step switches the pose one step before its numbers do, so the
+  transition was silently lost. No measurement had shown it, because the test tool only starts moves from outside.
+- One critique point was brushed off as solved ("a landing spot that jumps while a foot is in the air snaps") and came back 40 minutes later as the biggest foot slip in the final sweep. **Write down why a point
+  is closed, and test that reason.**
+- The reviewer in the same conversation knew the design and which points were in, so it spent its answer on code, not on repeating itself.
+- Old / new side by side in numbers over ~190 animations takes 4.5 minutes and paid for itself every time: it found arms pushed to the wrong side of the body, feet that never left the floor, steps on every hip sway.
