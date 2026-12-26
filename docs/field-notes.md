@@ -1140,3 +1140,16 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   4 suggestions taken (two missing clamps, two fields missing from a "did the top change" key list, the model's prompt not saying a season-only outfit is out of season);
   3 left as small noted bugs (a double darken when two effects stack, 8-bit rounding in a 2-pixel blur halo, full strength at any nonzero spice level: by design).
 - "Say plainly if you find nothing serious" got a clean "no must fix" instead of padded must-fixes. Splitting the diff into a file (not the prompt) kept the brief short.
+
+## 2026-12-26: fixing arm motion in a 3D character (one Neon High code review + four Claude subagents; Claude Opus wrote the code)
+- Setup: hands teleported and forearms shrank while a small 3D character moved between poses. Claude wrote the fix and a sweep that measures every animation (~300) for bone
+  length and one-frame jumps. Gemini got one round: a review of the new motion math. Four Claude subagents ran in parallel after it: held poses, test wiring, clips, code review.
+- Round: Neon High, plan mode, 466 s, 155k tokens in, 68k out, 61k thinking. Gemini quota: weekly 70.64 -> 68.64, 5-hour 100.00 -> 94.93.
+  Claude (`claude_usage.py`, the lead's session near the end, subagents not included): 84 turns, 18.9M cache read, 433k cache write, 97k output. The subagents reported ~617k tokens together.
+- 9 points marked "must fix". Good ones: a value that is a fraction in one mode and a length in another was compared as if both were lengths, vectors that can become zero, state left over after a
+  motion ends, an unlimited drift. Not taken: an old behavior that held poses depend on, and two alternatives that would have made things more complicated.
+- Neither the sweep nor Gemini saw the worst leftovers. A subagent that ran the real app path found that motion ran at half speed with frame blending on; one that compared the character
+  in her real surroundings found an elbow 20 units off; the one that made clips found an ugly path that was perfect by the numbers.
+- **A green metric is not a look.** The sweep said 0 problems out of 298 while three visible bugs were left. Give at least one reviewer the pictures, and one the real code path instead of the test harness.
+- **Compare against the old pictures before celebrating a root-cause fix.** One "correct" fix changed many held poses that had been tuned on top of the bug, so it was taken out again.
+- Subagents in their own git worktrees could not run git there (the session was tied to another worktree): ask them for a patch file and let the lead apply it.
