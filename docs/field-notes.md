@@ -1168,3 +1168,20 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
 - **A green metric is not a look.** The sweep said 0 problems out of 298 while three visible bugs were left. Give at least one reviewer the pictures, and one the real code path instead of the test harness.
 - **Compare against the old pictures before celebrating a root-cause fix.** One "correct" fix changed many held poses that had been tuned on top of the bug, so it was taken out again.
 - Subagents in their own git worktrees could not run git there (the session was tied to another worktree): ask them for a patch file and let the lead apply it.
+
+## 2026-12-27: a joint skeleton behind an existing 3D character (one Neon High design critique, one Helium High diff review; Claude Opus wrote the code)
+- Setup: a small 3D character is posed by ~60 loose numbers. This step added a real skeleton (joint turns, fixed bones) plus a translator from the old numbers, and had to change nothing on
+  screen. Claude moved the old formulas into shared functions, so there is one copy, and wrote a checker that compares 855 held poses, old drawing against new skeleton.
+- Rounds: `skeleton-critique`, Neon High, plan mode, 363 s, 105k tokens in, 52k out, 43k thinking: weekly 65.01 -> 64.37, 5-hour 78.48 -> 74.48.
+  `skeleton-review`, Helium High, plan mode, 176 s, 148k in, 42k out, 38k thinking: weekly 64.01 -> 63.49, 5-hour 75.01 -> 72.95.
+  Claude (`claude_usage.py`, the lead's session near the end, its one subagent not included): 39 turns, 7.8M cache read, 273k cache write, 83k output.
+- Critique: 13 points, 11 "must fix". Claude started building while it ran, so about half were already handled. Taken: keep a full-body turn as a plain number (a quaternion can't tell a whole
+  spin from none), a hip formula without a singular spot where the character's legs really go (measured afterwards: right), compare the whole mesh before / after and not only the arms, and test
+  the unusual states. Not taken: a different storage for the elbow (the turn stays on one axis anyway).
+- Diff review: 8 points, 2 "must fix", both real and both in code nothing used yet: an angle read wrong when a quaternion comes negated, and a dropped axis at exactly 180 degrees. The checker
+  could not have found them: it only ran the paths of today.
+- **A checker proves the paths it runs; a reviewer reads the ones for tomorrow.** 855 of 855 poses matched while two helper functions for the next step were wrong.
+- **Ask of every new check: does it bite?** Ten deliberate mistakes in the translator: nine were caught, the tenth showed a test case that tested nothing (fixed).
+- For a "changes nothing" refactor, hash every corner of the mesh on both checkouts. It took 8 minutes unattended and ended the discussion.
+- One Claude subagent (180k tokens, 7 minutes) got an experiment instead of a review: "ease between 20 pairs of poses with the new skeleton and measure what goes wrong". It came back with the two
+  kinds of transition that fail, how badly, and a tested fix for each. That is worth more to the next step than another list of opinions.
