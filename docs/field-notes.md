@@ -1199,3 +1199,19 @@ Lead: Claude Sonnet; advisor Opus; Gemini only reviewed (no critique, no build).
   is closed, and test that reason.**
 - The reviewer in the same conversation knew the design and which points were in, so it spent its answer on code, not on repeating itself.
 - Old / new side by side in numbers over ~190 animations takes 4.5 minutes and paid for itself every time: it found arms pushed to the wrong side of the body, feet that never left the floor, steps on every hip sway.
+
+## 2026-12-27: a walk whose feet grip the floor, for a 3D character (same Neon High conversation: one critique, one code review; Claude Opus wrote the code)
+- Setup: the character's old walk swung its legs by sine waves while the room moved past, so standing feet slid about 50 units per 100 walked. New: feet live on the room's floor, the phase of the walk runs on
+  distance covered, IK to the feet, hips / chest / arms from hand-made curves, and a path follower that speeds up and brakes. Behind a switch, off by default. A public domain walk clip was put through the same
+  code as a second set of curves and compared.
+- Rounds (tokens as totals of the conversation): `critique`, Neon High, plan mode, 202 s, weekly 61.29 -> 60.71, 5-hour 91.28 -> 88.96. `review`, Neon High, 280 s, weekly 60.71 -> 59.37, 5-hour 88.96 -> 84.96.
+  Claude (`claude_usage.py`, before the final test run, no subagents): 37 turns, 8.0M cache read, 299k cache write, 77k output, about 40 minutes.
+- Critique: 10 points, all "must fix" again. It ran while Claude was building, so about half were in already; 5 changed the code (first step too long, quicker steps in corners, an old "legs don't cross" rule that
+  dragged the standing foot, the ball of the foot, a landing spot that locks in).
+- Code review: 8 points, 7 "must fix". All 8 were real and all 8 were taken: height left over from the last step, state kept after a teleport, a weight that stuck at its last value, a corner arc wider than the
+  corner, a scripted sideways slide that would have been taken for walking. None had shown up in six measured walks at three frame rates, because those walks never teleported, slid or got cancelled that way.
+- **The biggest jerk was neither side's guess.** Knees jumped 35 units in a frame. Claude's first fix (a soft limit on leg length) made it worse; printing the state at the worst frame showed the direction the knee
+  bends to had lined up with the leg. Print the worst frame before writing the fix.
+- **A merge without conflicts can still be wrong.** Another branch reset a timer that this one reads later in the same function: git was happy, and the walk would have run at half speed on one code path. Read both
+  sides of every function two branches touched, and measure one number that would show it (here: motion time against real time, 3.98 of 4.0 s).
+- The free clip lost to twenty lines of cosines: it was made for a broad mannequin, so on a slim character it walked with bent knees and wide arms. Worth 15 minutes to know.
