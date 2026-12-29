@@ -14,6 +14,16 @@ How the numbers are taken:
 
 ---
 
+## 2026-12-29: a first-person camera and a depth fix in a shader (one Neon High code review)
+- Setup: a hobby project with its own small 3D view. A camera that spun round in some poses, flickering surfaces, a geometry shader that cuts big polygons at the lens. Claude (Opus) measured,
+  built and tested; Gemini read the ~850-line diff.
+- Round: Neon High, code review, plan mode (574 s, 289k tokens in, 72k thinking). Quota: 5-hour 100.0 -> 92.0, weekly 76.5 -> 74.5.
+  Claude (`claude_usage.py`, near the end): 71 turns, 16.4M cache read, 633k cache write, 86k output.
+- 12 points (8 "must fix"), all taken in full or in part. Most useful: float32 noise in screen-space math for corners far off the screen (work it out in the camera's space instead), a second near-plane
+  test that could cut what the first had already cut, and a turn-speed limit that a long hitch would have defeated.
+- Honest limit: Claude fixed the points in one go and re-measured the whole, without reproducing each one first. So this shows the review was plausible and the result is good, not that all 12 were real bugs.
+- The numbers that settled things were cheap probes: "how fast does the view turn, over every pose" and "how many pixels flip back and forth". **For camera and flicker bugs, build the meter before the fix.**
+
 ## 2026-12-26: a test runner that picks tests by changed files (Neon High critique, Helium High code review)
 - Setup: an app with ~90 slow hidden checks and one long script that nearly always ran them all. New: a map from files to areas, a parallel runner with a throwaway copy per
   worker, reuse of recent greens, a fake clock for window tests. Claude (Opus) built it, two Claude subagents sped up slow tests; Gemini read the design first and the code last.
